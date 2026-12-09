@@ -1,13 +1,3275 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>torneo-padel-rv</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>III Torneo de Pádel RV · RV EVENTS</title>
+  <meta name="theme-color" content="#00426D" />
+  <meta name="apple-mobile-web-app-title" content="RV Pádel" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    html, body {
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-[#041526] text-white antialiased">
+  <div id="root"></div>
+
+  <script>
+    (function initRvWebApp() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#00619E';
+          ctx.fillRect(0, 0, 512, 512);
+
+          ctx.save();
+          ctx.translate(256, 256);
+          ctx.transform(1, 0, -0.21, 1, 0, 0);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 175px Impact, "Arial Black", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('RV', 0, -18);
+
+          ctx.fillStyle = '#E4BA18';
+          ctx.font = '900 132px Impact, "Arial Narrow", sans-serif';
+          ctx.fillText('EVENTS', 0, 128, 300);
+          ctx.restore();
+
+          const iconDataUrl = canvas.toDataURL('image/png');
+          const appleLink = document.getElementById('dynamic-apple-icon');
+          if (appleLink) appleLink.href = iconDataUrl;
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef } = React;
+
+    // ============================================================================
+    // CONFIGURACIÓN SUPABASE CONECTADA EN VIVO
+    // ============================================================================
+    const DEFAULT_SUPABASE_URL = 'https://hktbsyzsrhnhvcutfcwp.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Z1L-Ow3q1OyP6eUwDmhkUw_99G4uuyg';
+    const SUPABASE_TABLE = 'torneo_rv_state';
+    const SUPABASE_ROW_ID = 'torneo_2026_oficial';
+
+    function LucideIcon({ name, className = "w-4 h-4" }) {
+      const spanRef = useRef(null);
+      useEffect(() => {
+        if (!spanRef.current || !window.lucide) return;
+        const kebab = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+        spanRef.current.innerHTML = `<i data-lucide="${kebab}" class="${className}"></i>`;
+        window.lucide.createIcons({ root: spanRef.current });
+      }, [name, className]);
+      return <span ref={spanRef} className="inline-flex items-center justify-center shrink-0" />;
+    }
+
+    const Trophy = (p) => <LucideIcon name="trophy" {...p} />;
+    const Users = (p) => <LucideIcon name="users" {...p} />;
+    const Tv = (p) => <LucideIcon name="tv" {...p} />;
+    const ShieldCheck = (p) => <LucideIcon name="shield-check" {...p} />;
+    const Calendar = (p) => <LucideIcon name="calendar" {...p} />;
+    const CheckCircle2 = (p) => <LucideIcon name="check-circle-2" {...p} />;
+    const MapPin = (p) => <LucideIcon name="map-pin" {...p} />;
+    const Clock = (p) => <LucideIcon name="clock" {...p} />;
+    const CreditCard = (p) => <LucideIcon name="credit-card" {...p} />;
+    const Award = (p) => <LucideIcon name="award" {...p} />;
+    const PlusCircle = (p) => <LucideIcon name="plus-circle" {...p} />;
+    const AlertCircle = (p) => <LucideIcon name="alert-circle" {...p} />;
+    const DollarSign = (p) => <LucideIcon name="dollar-sign" {...p} />;
+    const MessageSquare = (p) => <LucideIcon name="message-square" {...p} />;
+    const Share2 = (p) => <LucideIcon name="share-2" {...p} />;
+    const CalendarPlus = (p) => <LucideIcon name="calendar-plus" {...p} />;
+    const Trash2 = (p) => <LucideIcon name="trash-2" {...p} />;
+    const KeyRound = (p) => <LucideIcon name="key-round" {...p} />;
+    const LogOut = (p) => <LucideIcon name="log-out" {...p} />;
+    const ArrowRight = (p) => <LucideIcon name="arrow-right" {...p} />;
+    const ExternalLink = (p) => <LucideIcon name="external-link" {...p} />;
+    const Smartphone = (p) => <LucideIcon name="smartphone" {...p} />;
+    const Download = (p) => <LucideIcon name="download" {...p} />;
+    const Upload = (p) => <LucideIcon name="upload" {...p} />;
+    const FileText = (p) => <LucideIcon name="file-text" {...p} />;
+    const Database = (p) => <LucideIcon name="database" {...p} />;
+
+    // ============================================================================
+    // 1. CONFIGURACIÓN DEL TORNEO (INICIO LIMPIO DESDE CERO + SUPABASE REALTIME)
+    // ============================================================================
+
+    const STORAGE_KEYS = {
+      TEAMS: 'rv_torneo_teams_supa_v1',
+      MATCHES: 'rv_torneo_matches_supa_v1',
+      FINANCE: 'rv_torneo_finance_supa_v1',
+      SUPA_URL: 'rv_supa_url_v1',
+      SUPA_KEY: 'rv_supa_key_v1',
+    };
+
+    const TOURNAMENT_INFO = {
+      name: 'III Torneo de Pádel RV',
+      club: 'Pistas RV',
+      courtName: 'Center Court RV',
+      adminCode: 'RV-ADMIN26',
+      maxTeams: 40,
+      entryFee: 7,
+      currency: '€',
+      courts: ['Center Court RV'],
+      stripePaymentUrl: 'https://buy.stripe.com/4gM9AU4QMaGXb2xa8m93y07',
+    };
+
+    const CATEGORIES = ['Avanzado', 'Intermedio', 'Principiante'];
+
+    const DAYS_OF_WEEK = Array.from({ length: 31 }, (_, i) => {
+      const dayNum = i + 1;
+      const dayStr = String(dayNum).padStart(2, '0');
+      const dateObj = new Date(2026, 11, dayNum);
+      const weekdayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const weekday = weekdayNames[dateObj.getDay()];
+      return {
+        id: `2026-12-${dayStr}`,
+        label: `${weekday} ${dayStr} Dic`,
+        short: `${weekday} ${dayStr}`,
+      };
+    });
+
+    const TIME_SLOTS = [
+      { start: '08:00', end: '09:30' },
+      { start: '09:30', end: '11:00' },
+      { start: '11:00', end: '12:30' },
+      { start: '12:30', end: '14:00' },
+      { start: '14:00', end: '15:30' },
+      { start: '15:30', end: '17:00' },
+      { start: '17:00', end: '18:30' },
+      { start: '18:30', end: '20:00' },
+      { start: '20:00', end: '21:30' },
+      { start: '21:30', end: '23:00' },
+      { start: '22:30', end: '00:00' },
+    ];
+
+    const INITIAL_TEAMS = [];
+    const INITIAL_MATCHES = [];
+    const INITIAL_FINANCE_ENTRIES = [];
+
+    function readStorageArray(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return fallback;
+    }
+
+    function writeStorageArray(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {}
+    }
+
+    // ============================================================================
+    // 2. GENERADOR DE FACTURAS PDF (jsPDF)
+    // ============================================================================
+
+    function generateExpenseInvoicePdf(entry, invoiceNumberIndex) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert('Cargando generador PDF, inténtalo de nuevo en un segundo.');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      const invoiceCode = `FAC-RV-2026-${String(invoiceNumberIndex).padStart(4, '0')}`;
+      const amountNum = Number(entry.amount) || 0;
+
+      doc.setFillColor(0, 66, 109);
+      doc.rect(0, 0, 210, 42, 'F');
+      doc.setFillColor(228, 186, 24);
+      doc.rect(0, 42, 210, 3, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(22);
+      doc.text('RV EVENTS', 16, 20);
+
+      doc.setTextColor(228, 186, 24);
+      doc.setFontSize(10);
+      doc.text('ORGANIZACIÓN DE EVENTOS DEPORTIVOS · III TORNEO DE PÁDEL RV', 16, 28);
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text('FACTURA / JUSTIFICANTE DE GASTO', 194, 20, { align: 'right' });
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Nº Documento: ${invoiceCode}`, 194, 28, { align: 'right' });
+      doc.text(`Fecha: ${entry.date || new Date().toLocaleDateString('es-ES')}`, 194, 34, { align: 'right' });
+
+      doc.setFillColor(244, 247, 250);
+      doc.roundedRect(16, 54, 86, 34, 3, 3, 'F');
+      doc.roundedRect(108, 54, 86, 34, 3, 3, 'F');
+
+      doc.setTextColor(0, 66, 109);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('ENTIDAD ORGANIZADORA', 21, 62);
+      doc.setTextColor(40, 40, 40);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text('RV EVENTS · Administración Torneo', 21, 69);
+      doc.text('Sede: Center Court RV (Pistas RV)', 21, 75);
+      doc.text('Evento: III Torneo de Pádel RV 26/27', 21, 81);
+
+      doc.setTextColor(0, 66, 109);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('PROVEEDOR / CONCEPTO IMPUTADO', 113, 62);
+      doc.setTextColor(40, 40, 40);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(`Proveedor: ${entry.provider || 'Suministro / Servicio Torneo'}`, 113, 69);
+      doc.text('Categoría: Gasto Operativo Torneo', 113, 75);
+      doc.text('Estado: Pagado y Contabilizado', 113, 81);
+
+      doc.setFillColor(0, 66, 109);
+      doc.rect(16, 98, 178, 10, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('DESCRIPCIÓN DEL GASTO', 20, 104.5);
+      doc.text('CANT.', 135, 104.5, { align: 'center' });
+      doc.text('IMPORTE TOTAL', 190, 104.5, { align: 'right' });
+
+      doc.setFillColor(252, 253, 255);
+      doc.rect(16, 108, 178, 22, 'F');
+      doc.setDrawColor(220, 228, 236);
+      doc.line(16, 130, 194, 130);
+
+      doc.setTextColor(20, 20, 20);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(entry.concept || 'Gasto operativo del torneo', 20, 117);
+
+      if (entry.note) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(95, 105, 115);
+        doc.text(String(entry.note).slice(0, 75), 20, 124);
+      }
+
+      doc.setTextColor(30, 30, 30);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text('1', 135, 118, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${amountNum.toFixed(2)} €`, 190, 118, { align: 'right' });
+
+      doc.setFillColor(244, 247, 250);
+      doc.roundedRect(118, 140, 76, 30, 3, 3, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(80, 80, 80);
+      doc.text('Subtotal Gasto:', 123, 149);
+      doc.text(`${amountNum.toFixed(2)} €`, 190, 149, { align: 'right' });
+
+      doc.setDrawColor(0, 66, 109);
+      doc.line(123, 154, 190, 154);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(0, 66, 109);
+      doc.text('TOTAL FACTURA:', 123, 163);
+      doc.text(`${amountNum.toFixed(2)} €`, 190, 163, { align: 'right' });
+
+      doc.setDrawColor(228, 186, 24);
+      doc.setLineWidth(0.8);
+      doc.roundedRect(16, 142, 88, 26, 3, 3, 'S');
+      doc.setTextColor(0, 66, 109);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('VALIDACIÓN ADMINISTRACIÓN RV EVENTS', 21, 151);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(70, 70, 70);
+      doc.text('Documento emitido digitalmente para control interno', 21, 157);
+      doc.text('de tesorería del III Torneo de Pádel RV.', 21, 162);
+
+      doc.setTextColor(130, 140, 150);
+      doc.setFontSize(8);
+      doc.text('RV EVENTS · rvevents.website · III Torneo de Pádel RV', 105, 282, { align: 'center' });
+
+      const safeFilename = (entry.concept || 'gasto')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gi, '_')
+        .replace(/^_|_$/g, '');
+      doc.save(`${invoiceCode}_${safeFilename}.pdf`);
+    }
+
+    function generateAllExpensesSummaryPdf(expensesList, summaryData) {
+      if (!window.jspdf || !window.jspdf.jsPDF) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      doc.setFillColor(0, 66, 109);
+      doc.rect(0, 0, 210, 38, 'F');
+      doc.setFillColor(228, 186, 24);
+      doc.rect(0, 38, 210, 2.5, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('RV EVENTS · INFORME ECONÓMICO Y GASTOS', 16, 18);
+      doc.setFontSize(10);
+      doc.setTextColor(228, 186, 24);
+      doc.text(`III Torneo de Pádel RV · Emitido el ${new Date().toLocaleDateString('es-ES')}`, 16, 27);
+
+      doc.setFillColor(244, 247, 250);
+      doc.roundedRect(16, 48, 178, 22, 3, 3, 'F');
+      doc.setTextColor(20, 20, 20);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Ingresos Totales: ${summaryData.totalIncome.toFixed(2)} €`, 22, 61);
+      doc.text(`Gastos Totales: -${summaryData.totalExpenses.toFixed(2)} €`, 85, 61);
+      doc.setTextColor(0, 66, 109);
+      doc.text(`Balance Neto: ${summaryData.netBalance.toFixed(2)} €`, 146, 61);
+
+      let y = 80;
+      doc.setFillColor(0, 66, 109);
+      doc.rect(16, y, 178, 9, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(9);
+      doc.text('FECHA', 20, y + 6);
+      doc.text('CONCEPTO / PROVEEDOR', 48, y + 6);
+      doc.text('IMPORTE', 190, y + 6, { align: 'right' });
+
+      y += 14;
+      doc.setTextColor(30, 30, 30);
+      doc.setFont('helvetica', 'normal');
+
+      expensesList.forEach((exp) => {
+        if (y > 270) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.text(String(exp.date || '-'), 20, y);
+        doc.setFont('helvetica', 'bold');
+        const label = exp.provider ? `${exp.concept} (${exp.provider})` : exp.concept;
+        doc.text(String(label).slice(0, 58), 48, y);
+        doc.text(`-${Number(exp.amount).toFixed(2)} €`, 190, y, { align: 'right' });
+        doc.setDrawColor(230, 235, 240);
+        doc.line(16, y + 3, 194, y + 3);
+        y += 9;
+      });
+
+      doc.save(`Informe_Gastos_RV_Events_${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
+    // ============================================================================
+    // 3. MOTOR DE CLASIFICACIÓN
+    // ============================================================================
+
+    function computeStandings(category, groupFilter, teams, matches) {
+      const filteredTeams = teams.filter(
+        (t) => t.category === category && (!groupFilter || t.group === groupFilter)
+      );
+
+      const newFinishedMatches = matches.filter(
+        (m) =>
+          m.category === category &&
+          m.stage === 'GROUP' &&
+          m.status === 'FINISHED' &&
+          (!groupFilter || m.group === groupFilter)
+      );
+
+      const rows = filteredTeams.map((team) => {
+        const b = team.baseStats || { pg: 0, pp: 0, pj: 0, sg: 0, sp: 0, jf: 0, jc: 0, penalty: 0 };
+        let pg = b.pg;
+        let pp = b.pp;
+        let pj = b.pj;
+        let sg = b.sg;
+        let sp = b.sp;
+        let jf = b.jf;
+        let jc = b.jc;
+
+        newFinishedMatches.forEach((m) => {
+          if (m.team1Id !== team.id && m.team2Id !== team.id) return;
+          const isT1 = m.team1Id === team.id;
+          pj += 1;
+
+          m.sets.forEach(([s1, s2]) => {
+            const myG = isT1 ? s1 : s2;
+            const oppG = isT1 ? s2 : s1;
+            jf += myG;
+            jc += oppG;
+            if (myG > oppG) sg += 1;
+            else sp += 1;
+          });
+
+          if (m.winnerId === team.id) pg += 1;
+          else pp += 1;
+        });
+
+        const ptsClasificacion = pg * 3;
+        const ptsTotales = ptsClasificacion + (b.penalty || 0);
+        const diffGames = jf - jc;
+        const diffSets = sg - sp;
+
+        return {
+          team,
+          pg,
+          pp,
+          pj,
+          sg,
+          sp,
+          jf,
+          jc,
+          diffGames,
+          diffSets,
+          ptsClasificacion,
+          penalty: b.penalty || 0,
+          ptsTotales,
+        };
+      });
+
+      return rows.sort(
+        (a, b) =>
+          b.ptsTotales - a.ptsTotales ||
+          b.pg - a.pg ||
+          b.diffSets - a.diffSets ||
+          b.diffGames - a.diffGames
+      );
+    }
+
+    function advanceKnockout(matches, category) {
+      const catMatches = matches.filter((m) => m.category === category);
+      const sf1 = catMatches.find((m) => m.stage === 'SEMIFINAL' && m.bracketSlot === 1);
+      const sf2 = catMatches.find((m) => m.stage === 'SEMIFINAL' && m.bracketSlot === 2);
+
+      return matches.map((m) => {
+        if (m.category === category && m.stage === 'FINAL') {
+          return {
+            ...m,
+            team1Id: sf1?.winnerId || m.team1Id,
+            team2Id: sf2?.winnerId || m.team2Id,
+          };
+        }
+        return m;
+      });
+    }
+
+    // ============================================================================
+    // 4. COMPONENTE PRINCIPAL DE LA APLICACIÓN
+    // ============================================================================
+
+    function App() {
+      const [viewMode, setViewMode] = useState('WELCOME');
+      const [welcomeTab, setWelcomeTab] = useState('LOGIN');
+      const [selectedCategory, setSelectedCategory] = useState('Avanzado');
+      const [playerTab, setPlayerTab] = useState('RESUMEN');
+      const [adminTab, setAdminTab] = useState('PARTIDOS');
+
+      const [now, setNow] = useState(() => new Date());
+      useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 1000);
+        return () => clearInterval(timer);
+      }, []);
+
+      const [installPromptEvent, setInstallPromptEvent] = useState(null);
+      const [isStandaloneApp, setIsStandaloneApp] = useState(false);
+      const [showIosHelp, setShowIosHelp] = useState(false);
+      const isIosDevice = useMemo(() => {
+        return /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+      }, []);
+
+      useEffect(() => {
+        const standalone =
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true;
+        setIsStandaloneApp(standalone);
+
+        const handleBeforeInstall = (e) => {
+          e.preventDefault();
+          setInstallPromptEvent(e);
+        };
+        window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+        return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      }, []);
+
+      const handleInstallAppClick = async () => {
+        if (installPromptEvent) {
+          installPromptEvent.prompt();
+          const choice = await installPromptEvent.userChoice;
+          if (choice.outcome === 'accepted') {
+            setInstallPromptEvent(null);
+            notify('¡App RV Pádel instalada en tu pantalla de inicio!');
+          }
+        } else {
+          setShowIosHelp((prev) => !prev);
+        }
+      };
+
+      const [teams, setTeams] = useState(() =>
+        readStorageArray(STORAGE_KEYS.TEAMS, INITIAL_TEAMS)
+      );
+      const [matches, setMatches] = useState(() =>
+        readStorageArray(STORAGE_KEYS.MATCHES, INITIAL_MATCHES)
+      );
+      const [financeEntries, setFinanceEntries] = useState(() =>
+        readStorageArray(STORAGE_KEYS.FINANCE, INITIAL_FINANCE_ENTRIES)
+      );
+
+      // ========================================================================
+      // CONEXIÓN REALTIME CON SUPABASE
+      // ========================================================================
+      const [supaUrl, setSupaUrl] = useState(() => {
+        try {
+          return DEFAULT_SUPABASE_URL || localStorage.getItem(STORAGE_KEYS.SUPA_URL) || '';
+        } catch (e) {
+          return DEFAULT_SUPABASE_URL;
+        }
+      });
+      const [supaKey, setSupaKey] = useState(() => {
+        try {
+          return DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem(STORAGE_KEYS.SUPA_KEY) || '';
+        } catch (e) {
+          return DEFAULT_SUPABASE_ANON_KEY;
+        }
+      });
+      const [supaConfigInput, setSupaConfigInput] = useState({
+        url: supaUrl,
+        key: supaKey,
+      });
+      const [supaStatus, setSupaStatus] = useState('DISCONNECTED');
+      const [supaErrorDetail, setSupaErrorDetail] = useState('');
+      const isApplyingRemoteRef = useRef(false);
+
+      const supabaseClient = useMemo(() => {
+        if (!supaUrl || !supaKey || !window.supabase) return null;
+        try {
+          const isCanvasSandbox =
+            window.location.protocol === 'about:' ||
+            window.location.protocol === 'blob:' ||
+            window.location.hostname.includes('googleusercontent.com') ||
+            window.location.hostname.includes('webcontainer') ||
+            window.self !== window.top;
+
+          return window.supabase.createClient(supaUrl.trim(), supaKey.trim(), {
+            realtime: {
+              params: { eventsPerSecond: 5 },
+              transport: isCanvasSandbox ? function NoopTransport() {
+                this.connect = () => {};
+                this.disconnect = () => {};
+                this.send = () => {};
+                this.onOpen = () => {};
+                this.onClose = () => {};
+                this.onError = () => {};
+                this.onMessage = () => {};
+              } : undefined,
+            },
+          });
+        } catch (e) {
+          return null;
+        }
+      }, [supaUrl, supaKey]);
+
+      const pushStateToSupabase = async (nextTeams, nextMatches, nextFinance, customClient) => {
+        const client = customClient || supabaseClient;
+        if (!client) return;
+        try {
+          setSupaStatus('SYNCING');
+          const { error } = await client.from(SUPABASE_TABLE).upsert(
+            {
+              id: SUPABASE_ROW_ID,
+              teams: nextTeams,
+              matches: nextMatches,
+              finance_entries: nextFinance,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          );
+          if (error) {
+            setSupaStatus('ERROR');
+            setSupaErrorDetail(error.message || 'Error al guardar en Supabase');
+          } else {
+            setSupaStatus('CONNECTED');
+            setSupaErrorDetail('');
+          }
+        } catch (e) {
+          setSupaStatus('ERROR');
+          setSupaErrorDetail(e.message || 'Error de red');
+        }
+      };
+
+      const fetchStateFromSupabase = async (customClient) => {
+        const client = customClient || supabaseClient;
+        if (!client) {
+          setSupaStatus('DISCONNECTED');
+          return;
+        }
+        try {
+          setSupaStatus('SYNCING');
+          const { data, error } = await client
+            .from(SUPABASE_TABLE)
+            .select('*')
+            .eq('id', SUPABASE_ROW_ID)
+            .maybeSingle();
+
+          if (error) {
+            setSupaStatus('ERROR');
+            setSupaErrorDetail(error.message || 'Revisa la tabla torneo_rv_state en Supabase');
+            return;
+          }
+
+          if (data) {
+            isApplyingRemoteRef.current = true;
+            if (Array.isArray(data.teams)) {
+              writeStorageArray(STORAGE_KEYS.TEAMS, data.teams);
+              setTeams(data.teams);
+            }
+            if (Array.isArray(data.matches)) {
+              writeStorageArray(STORAGE_KEYS.MATCHES, data.matches);
+              setMatches(data.matches);
+            }
+            if (Array.isArray(data.finance_entries)) {
+              writeStorageArray(STORAGE_KEYS.FINANCE, data.finance_entries);
+              setFinanceEntries(data.finance_entries);
+            }
+            setTimeout(() => { isApplyingRemoteRef.current = false; }, 120);
+          } else {
+            await pushStateToSupabase(teams, matches, financeEntries, client);
+          }
+          setSupaStatus('CONNECTED');
+          setSupaErrorDetail('');
+        } catch (e) {
+          setSupaStatus('ERROR');
+          setSupaErrorDetail(e.message || 'Error conectando con Supabase');
+        }
+      };
+
+      useEffect(() => {
+        if (!supabaseClient) {
+          setSupaStatus('DISCONNECTED');
+          return;
+        }
+
+        fetchStateFromSupabase(supabaseClient);
+
+        // Refresco automático por HTTPS cada 3s (garantiza sincronización en vivo en todos los entornos)
+        const pollInterval = setInterval(() => {
+          if (!isApplyingRemoteRef.current) {
+            fetchStateFromSupabase(supabaseClient);
+          }
+        }, 3000);
+
+        const isCanvasSandbox =
+          window.location.protocol === 'about:' ||
+          window.location.protocol === 'blob:' ||
+          window.location.hostname.includes('googleusercontent.com') ||
+          window.location.hostname.includes('webcontainer') ||
+          window.self !== window.top;
+
+        let channel = null;
+        if (!isCanvasSandbox) {
+          try {
+            channel = supabaseClient
+              .channel('rv-torneo-realtime')
+              .on(
+                'postgres_changes',
+                {
+                  event: '*',
+                  schema: 'public',
+                  table: SUPABASE_TABLE,
+                  filter: `id=eq.${SUPABASE_ROW_ID}`,
+                },
+                (payload) => {
+                  const row = payload.new;
+                  if (!row) return;
+                  isApplyingRemoteRef.current = true;
+                  if (Array.isArray(row.teams)) {
+                    writeStorageArray(STORAGE_KEYS.TEAMS, row.teams);
+                    setTeams(row.teams);
+                  }
+                  if (Array.isArray(row.matches)) {
+                    writeStorageArray(STORAGE_KEYS.MATCHES, row.matches);
+                    setMatches(row.matches);
+                  }
+                  if (Array.isArray(row.finance_entries)) {
+                    writeStorageArray(STORAGE_KEYS.FINANCE, row.finance_entries);
+                    setFinanceEntries(row.finance_entries);
+                  }
+                  setSupaStatus('CONNECTED');
+                  setTimeout(() => { isApplyingRemoteRef.current = false; }, 120);
+                }
+              )
+              .subscribe();
+          } catch (err) {}
+        }
+
+        return () => {
+          clearInterval(pollInterval);
+          if (channel) {
+            try {
+              supabaseClient.removeChannel(channel);
+            } catch (e) {}
+          }
+        };
+      }, [supabaseClient]);
+
+      const handleSaveSupabaseConfig = (e) => {
+        e.preventDefault();
+        const cleanUrl = supaConfigInput.url.trim();
+        const cleanKey = supaConfigInput.key.trim();
+        try {
+          localStorage.setItem(STORAGE_KEYS.SUPA_URL, cleanUrl);
+          localStorage.setItem(STORAGE_KEYS.SUPA_KEY, cleanKey);
+        } catch (err) {}
+        setSupaUrl(cleanUrl);
+        setSupaKey(cleanKey);
+        notify('Credenciales de Supabase guardadas. Conectando en tiempo real...');
+      };
+
+      const updateTeams = (updater) => {
+        setTeams((prev) => {
+          const next = typeof updater === 'function' ? updater(prev) : updater;
+          writeStorageArray(STORAGE_KEYS.TEAMS, next);
+          if (!isApplyingRemoteRef.current) {
+            pushStateToSupabase(next, matches, financeEntries);
+          }
+          return next;
+        });
+      };
+
+      const updateMatches = (updater) => {
+        setMatches((prev) => {
+          const next = typeof updater === 'function' ? updater(prev) : updater;
+          writeStorageArray(STORAGE_KEYS.MATCHES, next);
+          if (!isApplyingRemoteRef.current) {
+            pushStateToSupabase(teams, next, financeEntries);
+          }
+          return next;
+        });
+      };
+
+      const updateFinanceEntries = (updater) => {
+        setFinanceEntries((prev) => {
+          const next = typeof updater === 'function' ? updater(prev) : updater;
+          writeStorageArray(STORAGE_KEYS.FINANCE, next);
+          if (!isApplyingRemoteRef.current) {
+            pushStateToSupabase(teams, matches, next);
+          }
+          return next;
+        });
+      };
+
+      useEffect(() => { writeStorageArray(STORAGE_KEYS.TEAMS, teams); }, [teams]);
+      useEffect(() => { writeStorageArray(STORAGE_KEYS.MATCHES, matches); }, [matches]);
+      useEffect(() => { writeStorageArray(STORAGE_KEYS.FINANCE, financeEntries); }, [financeEntries]);
+
+      const [selectedTeamId, setSelectedTeamId] = useState(null);
+      const [selectedDate, setSelectedDate] = useState(() => {
+        const d = new Date();
+        if (d.getFullYear() === 2026 && d.getMonth() === 11) {
+          return `2026-12-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        return '2026-12-01';
+      });
+
+      const [authenticatedTeamId, setAuthenticatedTeamId] = useState(null);
+      const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+      const [codeInput, setCodeInput] = useState('');
+      const [loginError, setLoginError] = useState('');
+
+      const [adminResultsSearch, setAdminResultsSearch] = useState('');
+
+      const [playerResultForm, setPlayerResultForm] = useState({
+        matchId: 'NEW',
+        opponentId: '',
+        date: '2026-12-07',
+        time: '18:30',
+        s1a: 6,
+        s1b: 4,
+        s2a: 6,
+        s2b: 3,
+        hasSet3: false,
+        s3a: 10,
+        s3b: 8,
+      });
+
+      const [publicReg, setPublicReg] = useState({
+        category: 'Avanzado',
+        teamName: '',
+        player1: '',
+        player2: '',
+        phone: '',
+        obs: '',
+      });
+      const [pendingStripeTeam, setPendingStripeTeam] = useState(null);
+      const [issuedCodeTeam, setIssuedCodeTeam] = useState(null);
+
+      const [bookingModal, setBookingModal] = useState(null);
+      const [selectedOpponentId, setSelectedOpponentId] = useState('');
+      const [lastBookingConfirmation, setLastBookingConfirmation] = useState(null);
+
+      const [editingMatch, setEditingMatch] = useState(null);
+      const [scoreForm, setScoreForm] = useState({
+        s1a: 6, s1b: 3, s2a: 6, s2b: 4, hasSet3: false, s3a: 10, s3b: 7,
+      });
+
+      const [regForm, setRegForm] = useState({
+        teamName: '',
+        category: 'Avanzado',
+        group: 'A',
+        player1: '',
+        player2: '',
+        phone: '',
+        obs: '',
+      });
+
+      const [financeForm, setFinanceForm] = useState({
+        type: 'EXPENSE',
+        concept: '',
+        provider: '',
+        amount: '',
+        note: '',
+      });
+
+      const backupInputRef = useRef(null);
+      const [toastMsg, setToastMsg] = useState('');
+
+      const notify = (msg) => {
+        setToastMsg(msg);
+        setTimeout(() => setToastMsg(''), 3800);
+      };
+
+      const focusFieldOnTouch = (e) => {
+        if (e && e.currentTarget && document.activeElement !== e.currentTarget) {
+          e.currentTarget.focus();
+        }
+      };
+
+      const handleCodeLogin = (e) => {
+        e.preventDefault();
+        const normalized = codeInput.trim().toUpperCase();
+
+        if (normalized === TOURNAMENT_INFO.adminCode) {
+          setIsAdminAuthenticated(true);
+          setAuthenticatedTeamId(null);
+          setLoginError('');
+          setCodeInput('');
+          setViewMode('ADMIN');
+          notify('Acceso concedido: Modo Administrador (3 categorías + Finanzas).');
+          return;
+        }
+
+        const matchedTeam = teams.find((t) => t.accessCode.toUpperCase() === normalized);
+
+        if (!matchedTeam) {
+          setLoginError('Código no válido. Introduce tu código personal de pareja o el código de administrador.');
+          return;
+        }
+
+        setIsAdminAuthenticated(false);
+        setAuthenticatedTeamId(matchedTeam.id);
+        setSelectedTeamId(matchedTeam.id);
+        setSelectedCategory(matchedTeam.category);
+        setPlayerTab('RESUMEN');
+        setLoginError('');
+        setCodeInput('');
+        setViewMode('PLAYER');
+        notify(`Bienvenido/a, ${matchedTeam.teamName} (${matchedTeam.category})`);
+      };
+
+      const handleLogoutPlayer = () => {
+        setAuthenticatedTeamId(null);
+        setCodeInput('');
+        setLoginError('');
+        setViewMode('WELCOME');
+      };
+
+      const generateNextAccessCode = (category, group, currentTeams) => {
+        const prefix =
+          category === 'Avanzado'
+            ? 'RV-AV'
+            : category === 'Principiante'
+            ? 'RV-PR'
+            : group === 'B'
+            ? 'RV-IB'
+            : 'RV-IA';
+
+        const maxNum = currentTeams
+          .filter((t) => t.accessCode.startsWith(prefix))
+          .reduce((acc, t) => {
+            const match = t.accessCode.slice(prefix.length).match(/^(\d+)/);
+            const num = match ? parseInt(match[1], 10) : 0;
+            return Math.max(acc, num);
+          }, 0);
+
+        const nextSeq = String(maxNum + 1).padStart(2, '0');
+        const uniqueTag = Math.random().toString(36).substring(2, 5).toUpperCase();
+        let candidate = `${prefix}${nextSeq}-${uniqueTag}`;
+
+        while (currentTeams.some((t) => t.accessCode.toUpperCase() === candidate)) {
+          const retryTag = Math.random().toString(36).substring(2, 5).toUpperCase();
+          candidate = `${prefix}${nextSeq}-${retryTag}`;
+        }
+
+        return candidate;
+      };
+
+      const handleStartStripeCheckout = (e) => {
+        e.preventDefault();
+        if (isFull) return;
+        const assignedGroup = publicReg.category === 'Intermedio' ? 'A' : 'Único';
+        const generatedCode = generateNextAccessCode(publicReg.category, assignedGroup, teams);
+        const draftTeam = {
+          id: `team-${Date.now()}`,
+          accessCode: generatedCode,
+          teamName: publicReg.teamName.trim(),
+          category: publicReg.category,
+          group: assignedGroup,
+          player1: publicReg.player1.trim(),
+          player2: publicReg.player2.trim(),
+          phone: publicReg.phone.trim() || 'Sin teléfono',
+          paid: false,
+          obs: publicReg.obs.trim(),
+          createdAt: new Date().toLocaleDateString('es-ES'),
+          baseStats: { pg: 0, pp: 0, pj: 0, sg: 0, sp: 0, jf: 0, jc: 0, penalty: 0 },
+        };
+
+        setPendingStripeTeam(draftTeam);
+        window.open(TOURNAMENT_INFO.stripePaymentUrl, '_blank', 'noopener,noreferrer');
+      };
+
+      const handleConfirmStripePayment = () => {
+        if (!pendingStripeTeam) return;
+        const confirmedTeam = { ...pendingStripeTeam, paid: true };
+        updateTeams((prev) => [...prev, confirmedTeam]);
+        setIssuedCodeTeam(confirmedTeam);
+        setPendingStripeTeam(null);
+        setPublicReg({
+          category: 'Avanzado',
+          teamName: '',
+          player1: '',
+          player2: '',
+          phone: '',
+          obs: '',
+        });
+        notify(`¡Pago confirmado! Código generado: ${confirmedTeam.accessCode}`);
+      };
+
+      const getTeam = (id) => teams.find((t) => t.id === id);
+      const getDayLabel = (dateStr) => DAYS_OF_WEEK.find((d) => d.id === dateStr)?.label || dateStr;
+      const getSlotRange = (startTime) => {
+        const found = TIME_SLOTS.find((s) => s.start === startTime);
+        return found ? `${found.start} - ${found.end}` : startTime;
+      };
+
+      const paidTeamsCount = teams.filter((t) => t.paid).length;
+      const inscriptionsIncome = paidTeamsCount * TOURNAMENT_INFO.entryFee;
+      const extraIncomesTotal = financeEntries
+        .filter((f) => f.type === 'INCOME')
+        .reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+      const totalIncome = inscriptionsIncome + extraIncomesTotal;
+      const totalExpenses = financeEntries
+        .filter((f) => f.type === 'EXPENSE')
+        .reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+      const netBalance = totalIncome - totalExpenses;
+      const isFull = teams.length >= TOURNAMENT_INFO.maxTeams;
+
+      const standingsAvanzado = useMemo(
+        () => computeStandings('Avanzado', null, teams, matches),
+        [teams, matches]
+      );
+      const standingsInterA = useMemo(
+        () => computeStandings('Intermedio', 'A', teams, matches),
+        [teams, matches]
+      );
+      const standingsInterB = useMemo(
+        () => computeStandings('Intermedio', 'B', teams, matches),
+        [teams, matches]
+      );
+      const standingsPrincipiante = useMemo(
+        () => computeStandings('Principiante', null, teams, matches),
+        [teams, matches]
+      );
+
+      const tvLiveInfo = useMemo(() => {
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+        const formattedTime = now.toLocaleTimeString('es-ES', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
+        const formattedDate = now.toLocaleDateString('es-ES', {
+          weekday: 'long',
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        });
+
+        const getSlotMinutes = (startStr) => {
+          const slot = TIME_SLOTS.find((s) => s.start === startStr);
+          const [sh, sm] = startStr.split(':').map(Number);
+          const startMin = sh * 60 + sm;
+          if (!slot) return { startMin, endMin: startMin + 90 };
+          const [eh, em] = slot.end.split(':').map(Number);
+          const endMin = eh === 0 && em === 0 ? 24 * 60 : eh * 60 + em;
+          return { startMin, endMin };
+        };
+
+        const todayMatches = matches
+          .filter((m) => m.date === todayStr && m.court === TOURNAMENT_INFO.courtName)
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        const activeMatch = todayMatches.find((m) => {
+          const { startMin, endMin } = getSlotMinutes(m.time);
+          return currentMinutes >= startMin && currentMinutes < endMin;
+        });
+
+        const upcomingToday = todayMatches.filter((m) => {
+          const { startMin } = getSlotMinutes(m.time);
+          return startMin > currentMinutes && m.id !== activeMatch?.id;
+        });
+
+        const upcomingFutureDays =
+          upcomingToday.length === 0
+            ? matches
+                .filter((m) => m.date > todayStr && m.court === TOURNAMENT_INFO.courtName)
+                .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+                .slice(0, 6)
+            : [];
+
+        return {
+          todayStr,
+          formattedTime,
+          formattedDate,
+          activeMatch,
+          upcomingMatches: upcomingToday.length > 0 ? upcomingToday : upcomingFutureDays,
+          showingFutureDays: upcomingToday.length === 0 && upcomingFutureDays.length > 0,
+        };
+      }, [now, matches]);
+
+      const activePlayerTeamId = authenticatedTeamId || selectedTeamId;
+      const currentTeam = getTeam(activePlayerTeamId) || teams[0];
+
+      const currentTeamLiveStats = useMemo(() => {
+        if (!currentTeam) return null;
+        const allCategoryStandings = computeStandings(
+          currentTeam.category,
+          currentTeam.category === 'Intermedio' ? currentTeam.group : null,
+          teams,
+          matches
+        );
+        const foundRow = allCategoryStandings.find((r) => r.team.id === currentTeam.id);
+        if (foundRow) return foundRow;
+
+        const b = currentTeam.baseStats || { pg: 0, pp: 0, pj: 0, sg: 0, sp: 0, jf: 0, jc: 0, penalty: 0 };
+        return {
+          pj: b.pj,
+          pg: b.pg,
+          pp: b.pp,
+          diffGames: b.jf - b.jc,
+          ptsTotales: b.pg * 3 + (b.penalty || 0),
+        };
+      }, [currentTeam, teams, matches]);
+
+      const eligibleOpponents = useMemo(() => {
+        if (!currentTeam) return [];
+        return teams.filter(
+          (t) =>
+            t.id !== currentTeam.id &&
+            t.category === currentTeam.category &&
+            (currentTeam.category !== 'Intermedio' || t.group === currentTeam.group)
+        );
+      }, [teams, currentTeam]);
+
+      const openBookingDialog = (court, time) => {
+        if (eligibleOpponents.length === 0) {
+          notify('Aún no hay otra pareja inscrita en tu categoría para reservar partido.');
+          return;
+        }
+        setBookingModal({ court, time });
+        setSelectedOpponentId(eligibleOpponents[0]?.id || '');
+      };
+
+      const handleConfirmBooking = (e) => {
+        e.preventDefault();
+        if (!bookingModal || !currentTeam || !selectedOpponentId) return;
+
+        const alreadyTaken = matches.some(
+          (m) =>
+            m.date === selectedDate &&
+            m.court === TOURNAMENT_INFO.courtName &&
+            m.time === bookingModal.time
+        );
+        if (alreadyTaken) {
+          notify(`${TOURNAMENT_INFO.courtName} ya fue reservada en esa franja.`);
+          setBookingModal(null);
+          return;
+        }
+
+        const oppTeam = getTeam(selectedOpponentId);
+        const newMatch = {
+          id: `m-book-${Date.now()}`,
+          category: currentTeam.category,
+          stage: 'GROUP',
+          group: currentTeam.group,
+          team1Id: currentTeam.id,
+          team2Id: selectedOpponentId,
+          court: TOURNAMENT_INFO.courtName,
+          date: selectedDate,
+          time: bookingModal.time,
+          status: 'SCHEDULED',
+          sets: [],
+          liveScore: ['0', '0'],
+          winnerId: null,
+        };
+
+        updateMatches((prev) => [...prev, newMatch]);
+        setLastBookingConfirmation({
+          team1: currentTeam.teamName,
+          team2: oppTeam?.teamName || 'Rival',
+          category: currentTeam.category,
+          dateLabel: getDayLabel(selectedDate),
+          timeRange: getSlotRange(bookingModal.time),
+          court: TOURNAMENT_INFO.courtName,
+        });
+        setBookingModal(null);
+        notify(`Reserva confirmada en ${TOURNAMENT_INFO.courtName} (${getSlotRange(bookingModal.time)}).`);
+      };
+
+      const handleCancelBooking = (matchId) => {
+        updateMatches((prev) => prev.filter((m) => m.id !== matchId));
+        notify(`Franja liberada en ${TOURNAMENT_INFO.courtName}.`);
+      };
+
+      const handlePlayerPublishResult = (e) => {
+        e.preventDefault();
+        if (!currentTeam) return;
+
+        const sets = [
+          [Number(playerResultForm.s1a), Number(playerResultForm.s1b)],
+          [Number(playerResultForm.s2a), Number(playerResultForm.s2b)],
+        ];
+        if (playerResultForm.hasSet3) {
+          sets.push([Number(playerResultForm.s3a), Number(playerResultForm.s3b)]);
+        }
+
+        const t1Sets = sets.filter(([a, b]) => a > b).length;
+        const t2Sets = sets.filter(([a, b]) => b > a).length;
+        const nowLabel = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+        if (playerResultForm.matchId !== 'NEW') {
+          const targetMatch = matches.find((m) => m.id === playerResultForm.matchId);
+          if (!targetMatch || !targetMatch.team1Id || !targetMatch.team2Id) return;
+
+          const winnerId = t1Sets >= t2Sets ? targetMatch.team1Id : targetMatch.team2Id;
+          updateMatches((prev) => {
+            const updated = prev.map((m) =>
+              m.id === targetMatch.id
+                ? {
+                    ...m,
+                    status: 'FINISHED',
+                    sets,
+                    winnerId,
+                    reportedBy: currentTeam.teamName,
+                    reportedAt: `Hoy · ${nowLabel}`,
+                  }
+                : m
+            );
+            return advanceKnockout(updated, targetMatch.category);
+          });
+        } else {
+          const oppId = playerResultForm.opponentId || eligibleOpponents[0]?.id;
+          if (!oppId) {
+            notify('Necesitas seleccionar una pareja rival.');
+            return;
+          }
+
+          const winnerId = t1Sets >= t2Sets ? currentTeam.id : oppId;
+          const newFinishedMatch = {
+            id: `m-rep-${Date.now()}`,
+            category: currentTeam.category,
+            stage: 'GROUP',
+            group: currentTeam.group,
+            team1Id: currentTeam.id,
+            team2Id: oppId,
+            court: TOURNAMENT_INFO.courtName,
+            date: playerResultForm.date,
+            time: playerResultForm.time,
+            status: 'FINISHED',
+            sets,
+            liveScore: ['0', '0'],
+            winnerId,
+            reportedBy: currentTeam.teamName,
+            reportedAt: `Hoy · ${nowLabel}`,
+          };
+          updateMatches((prev) => advanceKnockout([...prev, newFinishedMatch], currentTeam.category));
+        }
+
+        setPlayerResultForm((prev) => ({
+          ...prev,
+          matchId: 'NEW',
+          s1a: 6,
+          s1b: 4,
+          s2a: 6,
+          s2b: 3,
+          hasSet3: false,
+        }));
+        setPlayerTab('CUADROS');
+        notify(`Resultado publicado por ${currentTeam.teamName} y guardado en ${currentTeam.category}.`);
+      };
+
+      const openScoreModal = (match) => {
+        setEditingMatch(match);
+        setScoreForm({
+          s1a: match.sets[0]?.[0] ?? 6,
+          s1b: match.sets[0]?.[1] ?? 4,
+          s2a: match.sets[1]?.[0] ?? 6,
+          s2b: match.sets[1]?.[1] ?? 3,
+          hasSet3: match.sets.length > 2,
+          s3a: match.sets[2]?.[0] ?? 10,
+          s3b: match.sets[2]?.[1] ?? 8,
+        });
+      };
+
+      const handleSaveResult = (e) => {
+        e.preventDefault();
+        if (!editingMatch || !editingMatch.team1Id || !editingMatch.team2Id) return;
+
+        const sets = [
+          [Number(scoreForm.s1a), Number(scoreForm.s1b)],
+          [Number(scoreForm.s2a), Number(scoreForm.s2b)],
+        ];
+        if (scoreForm.hasSet3) {
+          sets.push([Number(scoreForm.s3a), Number(scoreForm.s3b)]);
+        }
+
+        const t1Sets = sets.filter(([a, b]) => a > b).length;
+        const t2Sets = sets.filter(([a, b]) => b > a).length;
+        const winnerId = t1Sets >= t2Sets ? editingMatch.team1Id : editingMatch.team2Id;
+
+        updateMatches((prev) => {
+          const updated = prev.map((m) =>
+            m.id === editingMatch.id
+              ? {
+                  ...m,
+                  status: 'FINISHED',
+                  sets,
+                  winnerId,
+                  reportedBy: m.reportedBy || 'Administración RV',
+                  reportedAt: m.reportedAt || 'Acta oficial',
+                }
+              : m
+          );
+          return advanceKnockout(updated, editingMatch.category);
+        });
+        setEditingMatch(null);
+        notify(`Resultado guardado y reflejado en el cuadro de ${editingMatch.category}.`);
+      };
+
+      const togglePaidStatus = (teamId) => {
+        updateTeams((prev) =>
+          prev.map((t) => (t.id === teamId ? { ...t, paid: !t.paid } : t))
+        );
+      };
+
+      const handleDeleteTeam = (teamId, teamName) => {
+        if (!window.confirm(`¿Eliminar definitivamente a "${teamName}"?`)) return;
+        updateTeams((prev) => prev.filter((t) => t.id !== teamId));
+        updateMatches((prev) => prev.filter((m) => m.team1Id !== teamId && m.team2Id !== teamId));
+        notify(`Pareja "${teamName}" eliminada.`);
+      };
+
+      const handleAddTeam = (e) => {
+        e.preventDefault();
+        if (isFull || !regForm.teamName.trim() || !regForm.player1.trim()) return;
+        const assignedGroup = regForm.category === 'Intermedio' ? regForm.group : 'Único';
+        const newCode = generateNextAccessCode(regForm.category, assignedGroup, teams);
+        const newTeam = {
+          id: `team-${Date.now()}`,
+          accessCode: newCode,
+          teamName: regForm.teamName.trim(),
+          category: regForm.category,
+          group: assignedGroup,
+          player1: regForm.player1.trim(),
+          player2: regForm.player2.trim() || 'Jugador 2',
+          phone: regForm.phone.trim() || 'Sin teléfono',
+          paid: true,
+          obs: regForm.obs.trim(),
+          createdAt: new Date().toLocaleDateString('es-ES'),
+          baseStats: { pg: 0, pp: 0, pj: 0, sg: 0, sp: 0, jf: 0, jc: 0, penalty: 0 },
+        };
+        updateTeams((prev) => [...prev, newTeam]);
+        setRegForm({ teamName: '', category: 'Avanzado', group: 'A', player1: '', player2: '', phone: '', obs: '' });
+        notify(`Pareja "${newTeam.teamName}" inscrita · Código: ${newCode}`);
+      };
+
+      const handleAddFinanceEntry = (e) => {
+        e.preventDefault();
+        const numAmount = parseFloat(financeForm.amount);
+        if (!financeForm.concept.trim() || isNaN(numAmount) || numAmount <= 0) return;
+
+        const newEntry = {
+          id: `fin-${Date.now()}`,
+          type: financeForm.type,
+          concept: financeForm.concept.trim(),
+          provider: financeForm.provider.trim(),
+          amount: numAmount,
+          note: financeForm.note.trim(),
+          date: new Date().toLocaleDateString('es-ES'),
+        };
+        updateFinanceEntries((prev) => [newEntry, ...prev]);
+        setFinanceForm({ type: financeForm.type, concept: '', provider: '', amount: '', note: '' });
+        notify(`${newEntry.type === 'INCOME' ? 'Ingreso' : 'Gasto'} registrado (${newEntry.amount}€).`);
+      };
+
+      const handleDeleteFinanceEntry = (id) => {
+        updateFinanceEntries((prev) => prev.filter((f) => f.id !== id));
+        notify('Movimiento eliminado.');
+      };
+
+      const handleExportBackup = () => {
+        const data = {
+          exportedAt: new Date().toISOString(),
+          teams,
+          matches,
+          financeEntries,
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `copia_torneo_rv_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notify('Copia de seguridad descargada.');
+      };
+
+      const handleImportBackup = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const nextT = Array.isArray(parsed.teams) ? parsed.teams : teams;
+            const nextM = Array.isArray(parsed.matches) ? parsed.matches : matches;
+            const nextF = Array.isArray(parsed.financeEntries) ? parsed.financeEntries : financeEntries;
+            if (Array.isArray(parsed.teams)) setTeams(parsed.teams);
+            if (Array.isArray(parsed.matches)) setMatches(parsed.matches);
+            if (Array.isArray(parsed.financeEntries)) setFinanceEntries(parsed.financeEntries);
+            pushStateToSupabase(nextT, nextM, nextF);
+            notify('Datos restaurados y sincronizados.');
+          } catch (err) {
+            notify('El archivo seleccionado no es válido.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      const myMatches = matches.filter(
+        (m) => m.team1Id === currentTeam?.id || m.team2Id === currentTeam?.id
+      );
+      const nextMatch = myMatches.find((m) => m.status !== 'FINISHED') || myMatches[0];
+
+      const categoryTeams = teams.filter((t) => t.category === selectedCategory);
+      const categoryMatches = matches.filter((m) => m.category === selectedCategory);
+      const expenseEntriesList = financeEntries.filter((f) => f.type === 'EXPENSE');
+
+      return (
+        <div className="min-h-screen bg-[#041526] text-white font-sans selection:bg-[#E4BA18] selection:text-[#041526]">
+          {toastMsg && (
+            <div className="fixed bottom-5 right-5 z-50 bg-[#E4BA18] text-[#041526] font-extrabold text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 border border-amber-300">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{toastMsg}</span>
+            </div>
+          )}
+
+          <header className="sticky top-0 z-40 bg-[#00426D]/95 backdrop-blur border-b border-[#00619E]/60 px-4 py-3 shadow-lg shadow-[#020B14]/40">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+              <button
+                onClick={() => setViewMode(authenticatedTeamId ? 'PLAYER' : 'WELCOME')}
+                className="flex items-center gap-3 text-left group"
+              >
+                <RvEventsLogo className="w-11 h-11 rounded-xl shadow-lg shadow-[#00619E]/40 border border-white/20 group-hover:scale-105 transition shrink-0" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h1 className="font-extrabold text-base sm:text-lg tracking-tight text-white">
+                      {TOURNAMENT_INFO.name}
+                    </h1>
+                    <span className="hidden sm:inline-block text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-[#E4BA18]/15 text-[#E4BA18] border border-[#E4BA18]/40">
+                      {TOURNAMENT_INFO.courtName}
+                    </span>
+                  </div>
+                  <p className="text-xs text-sky-200/80 flex items-center gap-2">
+                    <span>Organiza <strong className="text-[#E4BA18]">RV EVENTS</strong> · {teams.length} parejas inscritas</span>
+                    {supaStatus === 'CONNECTED' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-300">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En vivo
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {viewMode !== 'PLAYER' && viewMode !== 'WELCOME' && (
+                  <div className="flex bg-[#041526]/80 p-1 rounded-xl border border-[#00619E]/50">
+                    {CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                          selectedCategory === cat
+                            ? 'bg-[#00619E] text-[#E4BA18] border border-[#E4BA18]/40'
+                            : 'text-sky-200/75 hover:text-white'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <nav className="flex bg-[#041526]/80 p-1 rounded-xl border border-[#00619E]/50">
+                  <button
+                    onClick={() => setViewMode(authenticatedTeamId ? 'PLAYER' : 'WELCOME')}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                      viewMode === 'PLAYER' || viewMode === 'WELCOME'
+                        ? 'bg-[#E4BA18] text-[#041526] shadow-sm'
+                        : 'text-sky-200/75 hover:text-white'
+                    }`}
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    <span>{authenticatedTeamId ? 'Mi Pareja' : 'Acceso'}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (isAdminAuthenticated) {
+                        setViewMode('ADMIN');
+                      } else {
+                        setWelcomeTab('LOGIN');
+                        setViewMode('WELCOME');
+                        notify('Introduce el código de administrador para acceder.');
+                      }
+                    }}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                      viewMode === 'ADMIN'
+                        ? 'bg-[#E4BA18] text-[#041526] shadow-sm'
+                        : 'text-sky-200/75 hover:text-white'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Admin Club</span>
+                  </button>
+                  <button
+                    onClick={() => setViewMode('TV')}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                      viewMode === 'TV'
+                        ? 'bg-[#E4BA18] text-[#041526] shadow-sm'
+                        : 'text-sky-200/75 hover:text-white'
+                    }`}
+                  >
+                    <Tv className="w-3.5 h-3.5" />
+                    <span>Modo TV</span>
+                  </button>
+                </nav>
+              </div>
+            </div>
+          </header>
+
+          {/* =================================================================== */}
+          {/* 0. PANTALLA DE BIENVENIDA                                           */}
+          {/* =================================================================== */}
+          {viewMode === 'WELCOME' && (
+            <main className="min-h-[calc(100vh-72px)] flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#00619E]/35 via-[#041526] to-[#041526]">
+              <div className="max-w-md w-full space-y-5">
+                <div className="text-center space-y-3">
+                  <RvEventsLogo className="w-24 h-24 mx-auto rounded-3xl shadow-2xl shadow-[#00619E]/50 border-2 border-white/25" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#07213A] border border-[#00619E]/60 text-[11px] font-extrabold text-[#E4BA18]">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>{TOURNAMENT_INFO.courtName} · Temporada 26/27</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                    {TOURNAMENT_INFO.name}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-sky-200/80 max-w-sm mx-auto">
+                    Accede con el código personal de tu pareja o inscribe a tu equipo ahora mismo.
+                  </p>
+                </div>
+
+                {!isStandaloneApp && (
+                  <div className="bg-gradient-to-r from-[#00619E]/50 to-[#07213A] border border-[#E4BA18]/50 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-[#E4BA18]/20 border border-[#E4BA18]/50 flex items-center justify-center text-[#E4BA18]">
+                          <Smartphone className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-extrabold text-white">Usar como App en tu Móvil</p>
+                          <p className="text-[11px] text-sky-200/75">Acceso directo con icono oficial de RV EVENTS</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleInstallAppClick}
+                        className="px-3 py-2 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Instalar</span>
+                      </button>
+                    </div>
+
+                    {showIosHelp && (
+                      <div className="bg-[#041526]/90 border border-[#00619E]/60 rounded-xl p-3 text-[11px] text-sky-100 space-y-1">
+                        {isIosDevice ? (
+                          <>
+                            <p className="font-extrabold text-[#E4BA18]">En iPhone (Safari):</p>
+                            <p>1. Pulsa el icono <strong>Compartir</strong> (cuadrado con flecha hacia arriba abajo).</p>
+                            <p>2. Desliza y toca <strong>"Añadir a pantalla de inicio"</strong>.</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-extrabold text-[#E4BA18]">En Android / Navegador:</p>
+                            <p>Abre el menú del navegador (tres puntos arriba a la derecha) y pulsa <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</p>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-1.5 bg-[#07213A] p-1.5 rounded-2xl border border-[#00619E]/50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWelcomeTab('LOGIN');
+                      setIssuedCodeTeam(null);
+                      setPendingStripeTeam(null);
+                    }}
+                    className={`py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                      welcomeTab === 'LOGIN'
+                        ? 'bg-[#E4BA18] text-[#041526] shadow'
+                        : 'text-sky-200/75 hover:text-white'
+                    }`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Ya tengo código</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWelcomeTab('REGISTER')}
+                    className={`py-2.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                      welcomeTab === 'REGISTER'
+                        ? 'bg-[#E4BA18] text-[#041526] shadow'
+                        : 'text-sky-200/75 hover:text-white'
+                    }`}
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Inscribirme</span>
+                  </button>
+                </div>
+
+                {welcomeTab === 'LOGIN' && (
+                  <form
+                    onSubmit={handleCodeLogin}
+                    className="bg-[#07213A]/95 border border-[#00619E]/50 rounded-3xl p-6 shadow-2xl space-y-4"
+                  >
+                    <div className="space-y-2">
+                      <label className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-sky-100">
+                        <span className="flex items-center gap-1.5">
+                          <KeyRound className="w-4 h-4 text-[#E4BA18]" />
+                          Código de Acceso
+                        </span>
+                        <span className="text-[11px] font-mono text-sky-300/60">Pareja / Admin</span>
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="text"
+                        autoCapitalize="characters"
+                        autoCorrect="off"
+                        spellCheck="false"
+                        value={codeInput}
+                        onTouchEnd={focusFieldOnTouch}
+                        onClick={focusFieldOnTouch}
+                        onChange={(e) => {
+                          setCodeInput(e.target.value.toUpperCase());
+                          if (loginError) setLoginError('');
+                        }}
+                        placeholder="Introduce tu código"
+                        className="w-full bg-[#041526] border-2 border-[#00619E]/60 focus:border-[#E4BA18] rounded-2xl px-4 py-3.5 text-center font-mono text-xl font-black tracking-widest text-white uppercase placeholder:text-sky-200/30 focus:outline-none transition"
+                      />
+                      {loginError && (
+                        <p className="text-xs font-bold text-rose-400 flex items-center gap-1.5 pt-1">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{loginError}</span>
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#E4BA18]/20 transition"
+                    >
+                      <span>Entrar con mi Código</span>
+                      <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                    </button>
+
+                    <p className="text-center text-[11px] text-sky-200/60 pt-1">
+                      ¿Aún no tienes código? Inscribe a tu pareja arriba para recibirlo tras el pago.
+                    </p>
+                  </form>
+                )}
+
+                {welcomeTab === 'REGISTER' && (
+                  <div className="bg-[#07213A]/95 border border-[#00619E]/50 rounded-3xl p-6 shadow-2xl space-y-4">
+                    {issuedCodeTeam ? (
+                      <div className="text-center space-y-4 py-2">
+                        <div className="w-12 h-12 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+                          <CheckCircle2 className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                            Inscripción y Pago Completados
+                          </span>
+                          <h3 className="text-xl font-black text-white mt-1">
+                            {issuedCodeTeam.teamName}
+                          </h3>
+                          <p className="text-xs text-sky-200/80">
+                            Categoría {issuedCodeTeam.category} · {issuedCodeTeam.player1} & {issuedCodeTeam.player2}
+                          </p>
+                        </div>
+
+                        <div className="bg-[#041526] border-2 border-[#E4BA18]/70 rounded-2xl p-4 space-y-1">
+                          <p className="text-[11px] font-bold uppercase text-sky-200/70">
+                            Guarda tu código personal de acceso
+                          </p>
+                          <p className="font-mono text-2xl font-black tracking-widest text-[#E4BA18]">
+                            {issuedCodeTeam.accessCode}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthenticatedTeamId(issuedCodeTeam.id);
+                            setSelectedTeamId(issuedCodeTeam.id);
+                            setSelectedCategory(issuedCodeTeam.category);
+                            setPlayerTab('RESUMEN');
+                            setIssuedCodeTeam(null);
+                            setViewMode('PLAYER');
+                          }}
+                          className="w-full bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition"
+                        >
+                          <span>Entrar ahora a mi Panel</span>
+                          <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                        </button>
+                      </div>
+                    ) : pendingStripeTeam ? (
+                      <div className="space-y-4 text-center py-2">
+                        <div className="bg-[#E4BA18]/10 border border-[#E4BA18]/40 rounded-2xl p-4 space-y-2">
+                          <p className="text-xs font-extrabold uppercase text-[#E4BA18]">
+                            Pasarela de Pago Stripe Abierta
+                          </p>
+                          <p className="text-xs text-sky-100">
+                            Completa el pago de <strong>7€</strong> para <strong>{pendingStripeTeam.teamName}</strong> en la pestaña de Stripe. Si no se abrió automáticamente, pulsa el enlace de abajo:
+                          </p>
+                          <a
+                            href={TOURNAMENT_INFO.stripePaymentUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E4BA18] underline pt-1"
+                          >
+                            <span>Abrir enlace de pago Stripe</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleConfirmStripePayment}
+                          className="w-full bg-emerald-500 hover:bg-emerald-400 text-[#041526] font-black py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Ya he realizado el pago · Ver mi Código</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setPendingStripeTeam(null)}
+                          className="text-xs text-sky-200/70 hover:text-white underline"
+                        >
+                          Volver y editar datos de inscripción
+                        </button>
+                      </div>
+                    ) : isFull ? (
+                      <div className="bg-[#E4BA18]/10 border border-[#E4BA18]/40 rounded-2xl p-4 text-center text-xs font-bold text-[#E4BA18]">
+                        Cupo completo ({TOURNAMENT_INFO.maxTeams}/{TOURNAMENT_INFO.maxTeams} parejas). Las inscripciones se han cerrado automáticamente.
+                      </div>
+                    ) : (
+                      <form onSubmit={handleStartStripeCheckout} className="space-y-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                            Categoría en la que jugaréis *
+                          </label>
+                          <select
+                            value={publicReg.category}
+                            onChange={(e) => setPublicReg({ ...publicReg, category: e.target.value })}
+                            className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm font-bold text-white"
+                          >
+                            {CATEGORIES.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                            Nombre de la pareja *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="Ej: Los Galácticos RV"
+                            value={publicReg.teamName}
+                            onTouchEnd={focusFieldOnTouch}
+                            onChange={(e) => setPublicReg({ ...publicReg, teamName: e.target.value })}
+                            className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                              Nombre y apellidos Jugador 1 *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="Jugador 1"
+                              value={publicReg.player1}
+                              onTouchEnd={focusFieldOnTouch}
+                              onChange={(e) => setPublicReg({ ...publicReg, player1: e.target.value })}
+                              className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                              Nombre y apellidos Jugador 2 *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              placeholder="Jugador 2"
+                              value={publicReg.player2}
+                              onTouchEnd={focusFieldOnTouch}
+                              onChange={(e) => setPublicReg({ ...publicReg, player2: e.target.value })}
+                              className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                            Número de teléfono (con uno es suficiente) *
+                          </label>
+                          <input
+                            type="tel"
+                            required
+                            placeholder="Ej: 600 123 456"
+                            value={publicReg.phone}
+                            onTouchEnd={focusFieldOnTouch}
+                            onChange={(e) => setPublicReg({ ...publicReg, phone: e.target.value })}
+                            className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-sky-100 mb-1">
+                            Observaciones (disponibilidad horaria, etc.)
+                          </label>
+                          <textarea
+                            rows={2}
+                            placeholder="Opcional..."
+                            value={publicReg.obs}
+                            onTouchEnd={focusFieldOnTouch}
+                            onChange={(e) => setPublicReg({ ...publicReg, obs: e.target.value })}
+                            className="w-full bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2.5 text-sm text-white"
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black py-3.5 px-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#E4BA18]/20 transition"
+                        >
+                          <CreditCard className="w-4 h-4" />
+                          <span>Pagar Inscripción en Stripe (7€)</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+
+                <div>
+                  <button
+                    onClick={() => setViewMode('TV')}
+                    className="w-full bg-[#07213A]/90 hover:bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-3.5 flex items-center justify-center gap-2 text-xs font-bold text-sky-100 hover:text-white transition"
+                  >
+                    <Tv className="w-4 h-4 text-[#E4BA18]" />
+                    <span>Abrir Pantalla Modo TV en Vivo</span>
+                  </button>
+                </div>
+              </div>
+            </main>
+          )}
+
+          {/* =================================================================== */}
+          {/* 1. VISTA APP JUGADOR                                                */}
+          {/* =================================================================== */}
+          {viewMode === 'PLAYER' && (
+            <main className="max-w-lg mx-auto p-4 pb-24 space-y-4">
+              {currentTeam ? (
+                <>
+                  <div className="bg-gradient-to-br from-[#00619E] to-[#07213A] border border-[#0082D1]/50 rounded-2xl p-4 shadow-xl space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-md bg-[#041526]/70 text-[#E4BA18] border border-[#E4BA18]/40">
+                          {currentTeam.accessCode}
+                        </span>
+                        {currentTeam.paid ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                            <CheckCircle2 className="w-3 h-3" /> PAGADO
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#E4BA18]/20 text-[#E4BA18] border border-[#E4BA18]/40">
+                            <AlertCircle className="w-3 h-3" /> PAGO PENDIENTE
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={handleLogoutPlayer}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-100 hover:text-[#E4BA18] bg-[#041526]/60 hover:bg-[#041526] px-2.5 py-1 rounded-lg border border-white/15 transition"
+                      >
+                        <LogOut className="w-3 h-3" />
+                        <span>Cambiar código</span>
+                      </button>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-lg font-extrabold text-white">{currentTeam.teamName}</h2>
+                        <span className="text-xs font-extrabold text-[#E4BA18]">
+                          {currentTeam.category}
+                          {currentTeam.category === 'Intermedio' ? ` · Grupo ${currentTeam.group}` : ''}
+                        </span>
+                      </div>
+                      <p className="text-xs text-sky-100 mt-0.5">
+                        {currentTeam.player1} & {currentTeam.player2}
+                      </p>
+                      <p className="text-[11px] text-sky-200/80 mt-1">
+                        Tel: {currentTeam.phone}
+                        {currentTeam.obs ? ` · Nota: "${currentTeam.obs}"` : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-1 bg-[#07213A] p-1 rounded-xl border border-[#00619E]/50">
+                    {[
+                      { id: 'RESUMEN', label: 'Resumen' },
+                      { id: 'ORDEN_DIA', label: 'Reservar' },
+                      { id: 'RESULTADO', label: '+ Acta' },
+                      { id: 'PROGRAMACION', label: 'Agenda' },
+                      { id: 'CUADROS', label: 'Tablas' },
+                      { id: 'JUGADORES', label: 'Parejas' },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setPlayerTab(tab.id)}
+                        className={`py-2 text-[10px] sm:text-[11px] font-extrabold rounded-lg transition ${
+                          playerTab === tab.id
+                            ? 'bg-[#E4BA18] text-[#041526] shadow'
+                            : 'text-sky-200/75 hover:text-white'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {playerTab === 'RESUMEN' && (
+                    <div className="space-y-4">
+                      {nextMatch ? (
+                        <div className="bg-[#07213A] border-2 border-[#E4BA18]/70 rounded-2xl p-4 space-y-3 shadow-lg">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E4BA18]">
+                              Próximo Partido · {nextMatch.category}
+                            </span>
+                            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#00619E]/50 text-white border border-[#0082D1]/40">
+                              POR JUGAR
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 bg-[#041526] p-3 rounded-xl border border-[#00619E]/40">
+                            <div className="flex items-center gap-2 text-xs font-bold text-white">
+                              <Clock className="w-4 h-4 text-[#E4BA18] shrink-0" />
+                              <span>{getDayLabel(nextMatch.date)} · {getSlotRange(nextMatch.time)}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-xs font-bold text-white justify-end">
+                              <MapPin className="w-4 h-4 text-[#E4BA18] shrink-0" />
+                              <span>{TOURNAMENT_INFO.courtName}</span>
+                            </div>
+                          </div>
+
+                          <div className="text-center py-2 space-y-1">
+                            <p className="text-[11px] text-sky-200/75 uppercase font-semibold">
+                              {nextMatch.stage === 'GROUP' ? 'Fase Regular' : nextMatch.stage}
+                            </p>
+                            <div className="text-base font-black text-white">
+                              {getTeam(nextMatch.team1Id)?.teamName || 'Por definir'}
+                              <span className="mx-2 text-xs font-extrabold text-[#E4BA18]">VS</span>
+                              {getTeam(nextMatch.team2Id)?.teamName || 'Por definir'}
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-5 text-center space-y-3">
+                          <p className="text-sm font-bold text-white">
+                            No tenéis ningún partido reservado todavía
+                          </p>
+                          <button
+                            onClick={() => setPlayerTab('ORDEN_DIA')}
+                            className="inline-flex items-center gap-2 bg-[#E4BA18] text-[#041526] font-extrabold text-xs px-4 py-2.5 rounded-xl"
+                          >
+                            <CalendarPlus className="w-4 h-4" />
+                            <span>Reservar en {TOURNAMENT_INFO.courtName}</span>
+                          </button>
+                        </div>
+                      )}
+
+                      {currentTeamLiveStats && (
+                        <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4">
+                          <h3 className="text-xs font-extrabold uppercase tracking-wider text-sky-200/80 mb-3">
+                            Vuestro Balance Acumulado ({currentTeam.category})
+                          </h3>
+                          <div className="grid grid-cols-4 gap-2 text-center">
+                            <div className="bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <p className="text-lg font-black text-white">{currentTeamLiveStats.pj}</p>
+                              <p className="text-[10px] text-sky-200/70">Jugados</p>
+                            </div>
+                            <div className="bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <p className="text-lg font-black text-emerald-400">{currentTeamLiveStats.pg}</p>
+                              <p className="text-[10px] text-sky-200/70">Ganados</p>
+                            </div>
+                            <div className="bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <p className="text-lg font-black text-white">
+                                {currentTeamLiveStats.diffGames > 0 ? `+${currentTeamLiveStats.diffGames}` : currentTeamLiveStats.diffGames}
+                              </p>
+                              <p className="text-[10px] text-sky-200/70">Dif. Juegos</p>
+                            </div>
+                            <div className="bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <p className="text-lg font-black text-[#E4BA18]">{currentTeamLiveStats.ptsTotales}</p>
+                              <p className="text-[10px] text-sky-200/70">Pts Totales</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {playerTab === 'ORDEN_DIA' && (
+                    <div className="space-y-4">
+                      {lastBookingConfirmation && (
+                        <div className="bg-[#00619E]/25 border border-[#E4BA18]/50 rounded-2xl p-3.5 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold text-[#E4BA18] flex items-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4" /> Reserva en {TOURNAMENT_INFO.courtName}
+                            </span>
+                            <button onClick={() => setLastBookingConfirmation(null)} className="text-[11px] text-sky-200/70 hover:text-white">Cerrar</button>
+                          </div>
+                          <p className="text-xs text-white">
+                            <strong>{lastBookingConfirmation.team1}</strong> vs <strong>{lastBookingConfirmation.team2}</strong> · {lastBookingConfirmation.dateLabel} ({lastBookingConfirmation.timeRange})
+                          </p>
+                          <button
+                            onClick={() => {
+                              const text = `🎾 *III Torneo de Pádel RV (RV EVENTS)*\n📅 ${lastBookingConfirmation.dateLabel} · ⏰ ${lastBookingConfirmation.timeRange}\n📍 ${lastBookingConfirmation.court}\n🏆 ${lastBookingConfirmation.category}: *${lastBookingConfirmation.team1}* vs *${lastBookingConfirmation.team2}*`;
+                              navigator.clipboard?.writeText(text);
+                              notify('Mensaje copiado para pegar en WhatsApp.');
+                            }}
+                            className="w-full py-2 rounded-xl bg-[#E4BA18] text-[#041526] font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-[#f2ca2e] transition"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span>Copiar aviso para grupo de WhatsApp</span>
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex gap-1.5 overflow-x-auto pb-1">
+                        {DAYS_OF_WEEK.map((d) => (
+                          <button
+                            key={d.id}
+                            onClick={() => setSelectedDate(d.id)}
+                            className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 border transition ${
+                              selectedDate === d.id
+                                ? 'bg-[#E4BA18] text-[#041526] border-[#E4BA18]'
+                                : 'bg-[#07213A] text-sky-100 border-[#00619E]/50 hover:border-[#E4BA18]/50'
+                            }`}
+                          >
+                            {d.short}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 space-y-3">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-white">
+                            {TOURNAMENT_INFO.courtName} · {getDayLabel(selectedDate)}
+                          </h3>
+                          <p className="text-[11px] text-sky-200/75">
+                            Turnos de 1h 30m (08:00 a 00:00) · Sin solapamientos entre categorías
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          {TIME_SLOTS.map((slot) => {
+                            const booked = matches.find(
+                              (m) => m.date === selectedDate && m.court === TOURNAMENT_INFO.courtName && m.time === slot.start
+                            );
+                            return (
+                              <div
+                                key={slot.start}
+                                className={`rounded-xl p-3 border flex items-center justify-between gap-2 ${
+                                  booked ? 'bg-[#041526] border-[#00619E]/40' : 'bg-[#00619E]/15 border-[#0082D1]/40'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <span className="font-mono text-xs font-extrabold text-sky-200 block">
+                                    {slot.start} - {slot.end}
+                                  </span>
+                                  {booked ? (
+                                    <div className="mt-0.5">
+                                      <span className="text-[10px] font-extrabold text-[#E4BA18] uppercase block">
+                                        {booked.category} · {booked.status === 'FINISHED' ? 'FINALIZADO' : 'RESERVADO'}
+                                      </span>
+                                      <span className="text-xs font-bold text-white truncate block">
+                                        {getTeam(booked.team1Id)?.teamName || 'TBD'} vs {getTeam(booked.team2Id)?.teamName || 'TBD'}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs font-bold text-emerald-300">Pista libre disponible</span>
+                                  )}
+                                </div>
+
+                                {booked ? (
+                                  booked.status === 'FINISHED' ? (
+                                    <span className="text-[11px] font-mono font-extrabold px-2.5 py-1 rounded-lg bg-[#00619E]/30 text-[#E4BA18] border border-[#E4BA18]/40 shrink-0">
+                                      {booked.sets.map((s) => `${s[0]}-${s[1]}`).join(' ')}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-[#07213A] text-sky-300/70 shrink-0">
+                                      OCUPADA
+                                    </span>
+                                  )
+                                ) : (
+                                  <button
+                                    onClick={() => openBookingDialog(TOURNAMENT_INFO.courtName, slot.start)}
+                                    className="px-3 py-2 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-extrabold text-xs transition shrink-0"
+                                  >
+                                    + Reservar
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {playerTab === 'RESULTADO' && (
+                    <form
+                      onSubmit={handlePlayerPublishResult}
+                      className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 space-y-4 shadow-lg"
+                    >
+                      <div className="border-b border-[#00619E]/40 pb-3">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#E4BA18]">
+                          Categoría {currentTeam.category}
+                          {currentTeam.category === 'Intermedio' ? ` · Grupo ${currentTeam.group}` : ''}
+                        </span>
+                        <h3 className="text-base font-extrabold text-white mt-0.5">
+                          Añadir Resultado del Partido
+                        </h3>
+                        <p className="text-[11px] text-sky-200/75">
+                          Al guardar, el marcador actualizará automáticamente la tabla general de tu categoría.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="block text-[11px] font-bold text-sky-100">
+                          ¿Qué partido habéis jugado?
+                        </label>
+                        <select
+                          value={playerResultForm.matchId}
+                          onChange={(e) => setPlayerResultForm({ ...playerResultForm, matchId: e.target.value })}
+                          className="w-full bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2.5 text-xs font-bold text-white"
+                        >
+                          <option value="NEW">+ Nuevo partido recién jugado</option>
+                          {myMatches
+                            .filter((m) => m.status !== 'FINISHED' && m.team1Id && m.team2Id)
+                            .map((m) => (
+                              <option key={m.id} value={m.id}>
+                                Programado: {getTeam(m.team1Id)?.teamName} vs {getTeam(m.team2Id)?.teamName} ({getDayLabel(m.date)} · {m.time})
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      {playerResultForm.matchId === 'NEW' && (
+                        <div className="space-y-3 bg-[#041526]/80 p-3 rounded-xl border border-[#00619E]/40">
+                          <div>
+                            <label className="block text-[11px] font-bold text-sky-200/80 mb-1">
+                              Pareja Rival ({currentTeam.category})
+                            </label>
+                            {eligibleOpponents.length > 0 ? (
+                              <select
+                                value={playerResultForm.opponentId || eligibleOpponents[0]?.id || ''}
+                                onChange={(e) => setPlayerResultForm({ ...playerResultForm, opponentId: e.target.value })}
+                                className="w-full bg-[#07213A] border border-[#00619E]/60 rounded-lg px-2.5 py-2 text-xs font-bold text-white"
+                                required
+                              >
+                                {eligibleOpponents.map((opp) => (
+                                  <option key={opp.id} value={opp.id}>
+                                    {opp.teamName} ({opp.player1.split(' ')[0]} & {opp.player2.split(' ')[0]})
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-xs text-[#E4BA18]">Aún no hay otra pareja inscrita en tu categoría.</p>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="block text-[10px] font-bold text-sky-200/75 mb-1">Día</label>
+                              <select
+                                value={playerResultForm.date}
+                                onChange={(e) => setPlayerResultForm({ ...playerResultForm, date: e.target.value })}
+                                className="w-full bg-[#07213A] border border-[#00619E]/60 rounded-lg px-2 py-1.5 text-xs text-white"
+                              >
+                                {DAYS_OF_WEEK.map((d) => (
+                                  <option key={d.id} value={d.id}>{d.short}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[10px] font-bold text-sky-200/75 mb-1">Turno</label>
+                              <select
+                                value={playerResultForm.time}
+                                onChange={(e) => setPlayerResultForm({ ...playerResultForm, time: e.target.value })}
+                                className="w-full bg-[#07213A] border border-[#00619E]/60 rounded-lg px-2 py-1.5 text-xs text-white"
+                              >
+                                {TIME_SLOTS.map((s) => (
+                                  <option key={s.start} value={s.start}>{s.start} - {s.end}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {(() => {
+                        const selectedScheduled =
+                          playerResultForm.matchId !== 'NEW'
+                            ? matches.find((m) => m.id === playerResultForm.matchId)
+                            : null;
+                        const teamALabel = selectedScheduled
+                          ? getTeam(selectedScheduled.team1Id)?.teamName
+                          : currentTeam.teamName;
+                        const teamBLabel = selectedScheduled
+                          ? getTeam(selectedScheduled.team2Id)?.teamName
+                          : getTeam(playerResultForm.opponentId || eligibleOpponents[0]?.id)?.teamName || 'Rival';
+
+                        return (
+                          <div className="space-y-2.5">
+                            <div className="grid grid-cols-12 text-[10px] font-extrabold uppercase text-sky-200/75 px-1">
+                              <span className="col-span-6">Pareja</span>
+                              <span className="col-span-2 text-center">Set 1</span>
+                              <span className="col-span-2 text-center">Set 2</span>
+                              <span className="col-span-2 text-center">{playerResultForm.hasSet3 ? 'STB' : ''}</span>
+                            </div>
+
+                            <div className="grid grid-cols-12 items-center gap-1.5 bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <span className="col-span-6 text-xs font-extrabold text-[#E4BA18] truncate">{teamALabel}</span>
+                              <input type="number" min={0} max={7} value={playerResultForm.s1a} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s1a: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#00619E]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold" required />
+                              <input type="number" min={0} max={7} value={playerResultForm.s2a} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s2a: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#00619E]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold" required />
+                              {playerResultForm.hasSet3 && (
+                                <input type="number" min={0} max={25} value={playerResultForm.s3a} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s3a: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#E4BA18]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold text-[#E4BA18]" required />
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-12 items-center gap-1.5 bg-[#041526] p-2.5 rounded-xl border border-[#00619E]/40">
+                              <span className="col-span-6 text-xs font-extrabold text-white truncate">{teamBLabel}</span>
+                              <input type="number" min={0} max={7} value={playerResultForm.s1b} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s1b: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#00619E]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold" required />
+                              <input type="number" min={0} max={7} value={playerResultForm.s2b} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s2b: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#00619E]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold" required />
+                              {playerResultForm.hasSet3 && (
+                                <input type="number" min={0} max={25} value={playerResultForm.s3b} onChange={(e) => setPlayerResultForm({ ...playerResultForm, s3b: e.target.value })} className="col-span-2 bg-[#07213A] border border-[#E4BA18]/60 rounded-lg py-1.5 text-center font-mono text-xs font-bold text-[#E4BA18]" required />
+                              )}
+                            </div>
+
+                            <label className="flex items-center gap-2 text-xs text-sky-100 cursor-pointer">
+                              <input type="checkbox" checked={playerResultForm.hasSet3} onChange={(e) => setPlayerResultForm({ ...playerResultForm, hasSet3: e.target.checked })} className="rounded border-[#00619E] bg-[#041526] text-[#E4BA18]" />
+                              <span>Incluir 3er Set / Super Tie-Break</span>
+                            </label>
+                          </div>
+                        );
+                      })()}
+
+                      <button type="submit" className="w-full py-3 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black text-xs sm:text-sm transition shadow-lg shadow-[#E4BA18]/20">
+                        Publicar Resultado en Clasificación
+                      </button>
+                    </form>
+                  )}
+
+                  {playerTab === 'PROGRAMACION' && (
+                    <div className="space-y-3">
+                      {categoryMatches.length > 0 ? categoryMatches.map((m) => (
+                        <div key={m.id} className="bg-[#07213A] border border-[#00619E]/50 rounded-xl p-3.5 space-y-2">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-extrabold text-[#E4BA18]">
+                              {getDayLabel(m.date)} · {getSlotRange(m.time)} · {TOURNAMENT_INFO.courtName}
+                            </span>
+                            <span className="text-sky-200/75 font-semibold">
+                              {m.stage === 'GROUP' ? 'Fase Regular' : m.stage}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
+                            <span className="truncate">
+                              {getTeam(m.team1Id)?.teamName || 'Por definir'} <span className="text-sky-300/60 font-normal">vs</span> {getTeam(m.team2Id)?.teamName || 'Por definir'}
+                            </span>
+                            {m.status === 'FINISHED' ? (
+                              <span className="font-mono text-xs text-[#E4BA18] bg-[#041526] px-2 py-0.5 rounded border border-[#00619E]/50">
+                                {m.sets.map((s) => `${s[0]}-${s[1]}`).join(' ')}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#00619E]/40 text-sky-100">POR JUGAR</span>
+                            )}
+                          </div>
+                        </div>
+                      )) : (
+                        <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 text-center text-xs text-sky-200/70">
+                          Aún no hay partidos reservados en {selectedCategory}.
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {playerTab === 'CUADROS' && (
+                    <div className="space-y-4">
+                      {selectedCategory === 'Intermedio' ? (
+                        <>
+                          <StandingsCard title="Intermedio · Grupo A" rows={standingsInterA} />
+                          <StandingsCard title="Intermedio · Grupo B" rows={standingsInterB} />
+                        </>
+                      ) : selectedCategory === 'Avanzado' ? (
+                        <StandingsCard title="Clasificación · Categoría Avanzado" rows={standingsAvanzado} />
+                      ) : (
+                        <StandingsCard title="Clasificación · Categoría Principiante" rows={standingsPrincipiante} />
+                      )}
+                    </div>
+                  )}
+
+                  {playerTab === 'JUGADORES' && (
+                    <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl divide-y divide-[#00619E]/30">
+                      {categoryTeams.length > 0 ? categoryTeams.map((t, idx) => (
+                        <div key={t.id} className="p-3.5 flex items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-mono text-sky-300/60">#{idx + 1}</span>
+                              <span className="text-sm font-bold text-white">{t.teamName}</span>
+                              {t.category === 'Intermedio' && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#00619E]/50 text-[#E4BA18] font-bold">
+                                  Grp {t.group}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-sky-200/75 mt-0.5">{t.player1} & {t.player2}</p>
+                          </div>
+                          <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${t.paid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-[#E4BA18]/20 text-[#E4BA18] border border-[#E4BA18]/40'}`}>
+                            {t.paid ? 'PAGADO' : 'PENDIENTE'}
+                          </span>
+                        </div>
+                      )) : (
+                        <div className="p-5 text-center text-xs text-sky-200/70">
+                          Aún no hay parejas inscritas en {selectedCategory}.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-6 text-center space-y-3">
+                  <p className="text-sm font-bold text-white">No hay ninguna pareja seleccionada.</p>
+                  <button onClick={() => setViewMode('WELCOME')} className="bg-[#E4BA18] text-[#041526] font-extrabold text-xs px-4 py-2.5 rounded-xl">
+                    Volver a Acceso / Inscripción
+                  </button>
+                </div>
+              )}
+            </main>
+          )}
+
+          {/* =================================================================== */}
+          {/* 2. VISTA ADMIN CLUB                                                 */}
+          {/* =================================================================== */}
+          {viewMode === 'ADMIN' && !isAdminAuthenticated && (
+            <main className="max-w-md mx-auto p-6 mt-10">
+              <form onSubmit={handleCodeLogin} className="bg-[#07213A] border border-[#00619E]/60 rounded-3xl p-6 shadow-2xl space-y-4 text-center">
+                <RvEventsLogo className="w-16 h-16 mx-auto rounded-2xl shadow-lg border border-white/20" />
+                <div>
+                  <h2 className="text-lg font-extrabold text-white">Acceso Restringido · Admin Club</h2>
+                  <p className="text-xs text-sky-200/80 mt-1">
+                    Introduce el código maestro de administración para gestionar las 3 categorías, resultados y caja del torneo.
+                  </p>
+                </div>
+                <input
+                  type="password"
+                  value={codeInput}
+                  onTouchEnd={focusFieldOnTouch}
+                  onChange={(e) => { setCodeInput(e.target.value.toUpperCase()); if (loginError) setLoginError(''); }}
+                  placeholder="Código Administrador"
+                  className="w-full bg-[#041526] border-2 border-[#00619E]/60 focus:border-[#E4BA18] rounded-2xl px-4 py-3 text-center font-mono text-lg font-black tracking-widest text-white uppercase focus:outline-none"
+                />
+                {loginError && <p className="text-xs font-bold text-rose-400">{loginError}</p>}
+                <button type="submit" className="w-full bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black py-3 rounded-2xl text-xs sm:text-sm transition">
+                  Desbloquear Panel Administrador
+                </button>
+              </form>
+            </main>
+          )}
+
+          {viewMode === 'ADMIN' && isAdminAuthenticated && (
+            <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+              {/* PANEL DE CONEXIÓN SUPABASE EN TIEMPO REAL */}
+              <div className="bg-[#07213A] border border-[#00619E]/60 rounded-2xl p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-[#00619E]/40 border border-[#0082D1]/50 flex items-center justify-center text-[#E4BA18]">
+                      <Database className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                        <span>Base de Datos en Tiempo Real · Supabase</span>
+                        <span
+                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                            supaStatus === 'CONNECTED'
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                              : supaStatus === 'ERROR'
+                              ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+                              : supaStatus === 'SYNCING'
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                              : 'bg-sky-500/20 text-sky-200 border-sky-400/40'
+                          }`}
+                        >
+                          {supaStatus === 'CONNECTED'
+                            ? '● CONECTADO EN VIVO'
+                            : supaStatus === 'SYNCING'
+                            ? '● SINCRONIZANDO...'
+                            : supaStatus === 'ERROR'
+                            ? '● ERROR DE CONEXIÓN'
+                            : '● PENDIENTE CONFIGURAR'}
+                        </span>
+                      </h2>
+                      <p className="text-[11px] text-sky-200/75">
+                        Sincronización automática activa con <span className="font-mono text-sky-100">{supaUrl}</span> para todos los móviles y dispositivos.
+                      </p>
+                    </div>
+                  </div>
+
+                  {supabaseClient && (
+                    <button
+                      type="button"
+                      onClick={() => pushStateToSupabase(teams, matches, financeEntries)}
+                      className="px-3 py-1.5 rounded-xl bg-[#00619E] hover:bg-[#0077c2] text-white font-extrabold text-xs border border-[#E4BA18]/40 transition"
+                    >
+                      Forzar Sincronización
+                    </button>
+                  )}
+                </div>
+
+                {supaErrorDetail && (
+                  <p className="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+                    Detalle Supabase: {supaErrorDetail}
+                  </p>
+                )}
+
+                {(!DEFAULT_SUPABASE_URL || !DEFAULT_SUPABASE_ANON_KEY) && (
+                  <form onSubmit={handleSaveSupabaseConfig} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#041526] p-3 rounded-xl border border-[#00619E]/40">
+                    <input
+                      type="url"
+                      required
+                      placeholder="Project URL (ej. https://tuproyecto.supabase.co)"
+                      value={supaConfigInput.url}
+                      onChange={(e) => setSupaConfigInput({ ...supaConfigInput, url: e.target.value })}
+                      className="sm:col-span-5 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs font-mono text-white"
+                    />
+                    <input
+                      type="text"
+                      required
+                      placeholder="Anon Public Key"
+                      value={supaConfigInput.key}
+                      onChange={(e) => setSupaConfigInput({ ...supaConfigInput, key: e.target.value })}
+                      className="sm:col-span-5 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs font-mono text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="sm:col-span-2 bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black rounded-xl py-2 px-3 text-xs transition"
+                    >
+                      Conectar
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-[#07213A] border border-[#00619E]/50 p-4 rounded-2xl">
+                  <div className="flex items-center justify-between text-xs text-sky-200/80">
+                    <span>Parejas Inscritas</span>
+                    <Users className="w-4 h-4 text-[#E4BA18]" />
+                  </div>
+                  <p className="text-2xl font-black text-white mt-1">
+                    {teams.length} <span className="text-sm font-normal text-sky-300/60">/ {TOURNAMENT_INFO.maxTeams}</span>
+                  </p>
+                  <p className="text-[11px] text-emerald-300 font-semibold mt-1">
+                    {paidTeamsCount} pagadas · {teams.length - paidTeamsCount} pendiente
+                  </p>
+                </div>
+
+                <div className="bg-[#07213A] border border-[#00619E]/50 p-4 rounded-2xl">
+                  <div className="flex items-center justify-between text-xs text-sky-200/80">
+                    <span>Ingresos Totales</span>
+                    <DollarSign className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <p className="text-2xl font-black text-emerald-400 mt-1">{totalIncome.toFixed(2).replace(/\.00$/, '')}€</p>
+                  <p className="text-[11px] text-sky-200/70 mt-1">
+                    Inscripciones: {inscriptionsIncome}€ · Extras: {extraIncomesTotal}€
+                  </p>
+                </div>
+
+                <div className="bg-[#07213A] border border-[#00619E]/50 p-4 rounded-2xl">
+                  <div className="flex items-center justify-between text-xs text-sky-200/80">
+                    <span>Gastos Registrados</span>
+                    <FileText className="w-4 h-4 text-[#E4BA18]" />
+                  </div>
+                  <p className="text-2xl font-black text-rose-400 mt-1">-{totalExpenses.toFixed(2).replace(/\.00$/, '')}€</p>
+                  <p className="text-[11px] text-sky-200/70 mt-1">
+                    {expenseEntriesList.length} gastos con factura PDF
+                  </p>
+                </div>
+
+                <div className="bg-gradient-to-br from-[#00619E] to-[#07213A] border border-[#E4BA18]/50 p-4 rounded-2xl">
+                  <div className="flex items-center justify-between text-xs text-sky-100">
+                    <span>Balance Neto Actual</span>
+                    <Trophy className="w-4 h-4 text-[#E4BA18]" />
+                  </div>
+                  <p className={`text-2xl font-black mt-1 ${netBalance >= 0 ? 'text-[#E4BA18]' : 'text-rose-400'}`}>
+                    {netBalance.toFixed(2).replace(/\.00$/, '')}€
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-2">
+                    <button
+                      type="button"
+                      onClick={handleExportBackup}
+                      className="text-[10px] font-extrabold px-2 py-1 rounded bg-[#041526]/80 hover:bg-[#E4BA18] hover:text-[#041526] text-sky-100 border border-white/15 flex items-center gap-1 transition"
+                    >
+                      <Download className="w-3 h-3" /> Copia JSON
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => backupInputRef.current?.click()}
+                      className="text-[10px] font-extrabold px-2 py-1 rounded bg-[#041526]/80 hover:bg-[#E4BA18] hover:text-[#041526] text-sky-100 border border-white/15 flex items-center gap-1 transition"
+                    >
+                      <Upload className="w-3 h-3" /> Restaurar
+                    </button>
+                    <input ref={backupInputRef} type="file" accept=".json" onChange={handleImportBackup} className="hidden" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <section className="lg:col-span-8 space-y-6">
+                  {/* GESTIÓN MANUAL DE INGRESOS Y GASTOS + EMISIÓN DE FACTURAS PDF */}
+                  <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                          <DollarSign className="w-5 h-5 text-[#E4BA18]" />
+                          <span>Contabilidad y Facturas PDF · Ingresos y Gastos</span>
+                        </h2>
+                        <p className="text-xs text-sky-200/75">
+                          Añade gastos o ingresos y descarga la factura oficial en PDF de cada gasto con un clic.
+                        </p>
+                      </div>
+
+                      {expenseEntriesList.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            generateAllExpensesSummaryPdf(expenseEntriesList, {
+                              totalIncome,
+                              totalExpenses,
+                              netBalance,
+                              teamsCount: teams.length,
+                              paidTeamsCount,
+                            });
+                            notify('Informe completo de gastos en PDF descargado.');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#00619E] hover:bg-[#0077c2] text-white font-extrabold text-xs border border-[#E4BA18]/40 transition"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-[#E4BA18]" />
+                          <span>Informe Gastos PDF</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleAddFinanceEntry} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#041526] p-3.5 rounded-xl border border-[#00619E]/40">
+                      <select
+                        value={financeForm.type}
+                        onChange={(e) => setFinanceForm({ ...financeForm, type: e.target.value })}
+                        className="sm:col-span-3 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs font-extrabold text-white"
+                      >
+                        <option value="EXPENSE">➖ Gasto (-€)</option>
+                        <option value="INCOME">➕ Ingreso (+€)</option>
+                      </select>
+
+                      <input
+                        type="text"
+                        required
+                        placeholder="Concepto (ej. Cajón de bolas, Trofeos...)"
+                        value={financeForm.concept}
+                        onChange={(e) => setFinanceForm({ ...financeForm, concept: e.target.value })}
+                        className="sm:col-span-4 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white"
+                      />
+
+                      <input
+                        type="text"
+                        placeholder="Proveedor / Detalle (opcional)"
+                        value={financeForm.provider}
+                        onChange={(e) => setFinanceForm({ ...financeForm, provider: e.target.value })}
+                        className="sm:col-span-3 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white"
+                      />
+
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        required
+                        placeholder="Importe (€)"
+                        value={financeForm.amount}
+                        onChange={(e) => setFinanceForm({ ...financeForm, amount: e.target.value })}
+                        className="sm:col-span-2 bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white"
+                      />
+
+                      <div className="sm:col-span-9">
+                        <input
+                          type="text"
+                          placeholder="Notas adicionales para la factura PDF (opcional)"
+                          value={financeForm.note}
+                          onChange={(e) => setFinanceForm({ ...financeForm, note: e.target.value })}
+                          className="w-full bg-[#07213A] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="sm:col-span-3 bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-black rounded-xl py-2 px-3 text-xs transition"
+                      >
+                        + Registrar
+                      </button>
+                    </form>
+
+                    {financeEntries.length > 0 ? (
+                      <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        {financeEntries.map((item) => {
+                          const expenseIndex =
+                            item.type === 'EXPENSE'
+                              ? expenseEntriesList.length - expenseEntriesList.findIndex((e) => e.id === item.id)
+                              : 0;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="bg-[#041526] border border-[#00619E]/40 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+                                      item.type === 'INCOME'
+                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                                        : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+                                    }`}
+                                  >
+                                    {item.type === 'INCOME' ? 'INGRESO' : 'GASTO'}
+                                  </span>
+                                  <span className="font-bold text-white truncate">{item.concept}</span>
+                                  <span className="text-[10px] text-sky-300/60">{item.date}</span>
+                                </div>
+                                {(item.provider || item.note) && (
+                                  <p className="text-[10px] text-sky-200/70 mt-0.5 truncate">
+                                    {item.provider ? `Proveedor: ${item.provider}` : ''}
+                                    {item.provider && item.note ? ' · ' : ''}
+                                    {item.note || ''}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={`font-mono font-black text-sm ${
+                                    item.type === 'INCOME' ? 'text-emerald-400' : 'text-rose-400'
+                                  }`}
+                                >
+                                  {item.type === 'INCOME' ? '+' : '-'}{item.amount}€
+                                </span>
+
+                                {item.type === 'EXPENSE' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      generateExpenseInvoicePdf(item, expenseIndex);
+                                      notify(`Factura PDF descargada: ${item.concept}`);
+                                    }}
+                                    title="Descargar Factura en PDF"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] font-extrabold text-[10px] transition"
+                                  >
+                                    <FileText className="w-3 h-3" />
+                                    <span>Factura PDF</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteFinanceEntry(item.id)}
+                                  title="Eliminar movimiento"
+                                  className="p-1.5 rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white transition"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="bg-[#041526]/70 border border-[#00619E]/40 rounded-xl p-3 text-center text-xs text-sky-200/70">
+                        Aún no has añadido ingresos extras ni gastos manuales.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* RESULTADOS PUBLICADOS POR PAREJAS */}
+                  <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                          <CheckCircle2 className="w-5 h-5 text-[#E4BA18]" />
+                          <span>Resultados Publicados por Parejas</span>
+                        </h2>
+                        <p className="text-xs text-sky-200/75">Audita y busca cualquier resultado subido en Avanzado, Intermedio o Principiante</p>
+                      </div>
+                      <input type="text" value={adminResultsSearch} onChange={(e) => setAdminResultsSearch(e.target.value)} placeholder="Buscar pareja, categoría o marcador..." className="w-full sm:w-64 bg-[#041526] border border-[#00619E]/60 focus:border-[#E4BA18] rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+                    </div>
+
+                    {(() => {
+                      const query = adminResultsSearch.trim().toLowerCase();
+                      const publishedMatches = matches.filter((m) => {
+                        if (m.status !== 'FINISHED') return false;
+                        if (!query) return true;
+                        const t1 = getTeam(m.team1Id)?.teamName?.toLowerCase() || '';
+                        const t2 = getTeam(m.team2Id)?.teamName?.toLowerCase() || '';
+                        const cat = m.category.toLowerCase();
+                        const rep = (m.reportedBy || '').toLowerCase();
+                        const scoreStr = m.sets.map((s) => `${s[0]}-${s[1]}`).join(' ');
+                        return t1.includes(query) || t2.includes(query) || cat.includes(query) || rep.includes(query) || scoreStr.includes(query);
+                      });
+
+                      return publishedMatches.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+                          {publishedMatches.map((m) => (
+                            <div key={m.id} className="bg-[#041526] border border-[#00619E]/40 rounded-xl p-3 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 text-[10px]">
+                                  <span className="font-extrabold text-[#E4BA18] uppercase">{m.category}</span>
+                                  <span className="text-sky-300/60">{getDayLabel(m.date)} · {m.time}</span>
+                                </div>
+                                <p className="text-xs font-bold text-white truncate mt-1">{getTeam(m.team1Id)?.teamName} vs {getTeam(m.team2Id)?.teamName}</p>
+                                <p className="text-[10px] text-sky-200/75 mt-0.5">
+                                  Publicado por: <strong className="text-white">{m.reportedBy || 'Administración RV'}</strong>{m.reportedAt ? ` (${m.reportedAt})` : ''}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0 space-y-1">
+                                <span className="block font-mono text-xs font-extrabold text-[#E4BA18] bg-[#07213A] px-2 py-0.5 rounded border border-[#00619E]/50">
+                                  {m.sets.map((s) => `${s[0]}-${s[1]}`).join(' ')}
+                                </span>
+                                <button onClick={() => openScoreModal(m)} className="text-[10px] font-bold text-sky-200/75 hover:text-[#E4BA18] underline">Corregir</button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="bg-[#041526]/70 border border-[#00619E]/40 rounded-xl p-4 text-center text-xs text-sky-200/70">
+                          {query ? `No se encontraron resultados para "${adminResultsSearch}".` : 'Aún no hay actas publicadas en este torneo.'}
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* ORDEN DEL DÍA EN CENTER COURT RV */}
+                  <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                          <CalendarPlus className="w-5 h-5 text-[#E4BA18]" />
+                          <span>Orden del Día · {TOURNAMENT_INFO.courtName}</span>
+                        </h2>
+                        <p className="text-xs text-sky-200/75">Reservas realizadas por las parejas (08:00 a 00:00 · 1h 30m)</p>
+                      </div>
+                      <div className="flex gap-1 bg-[#041526] p-1 rounded-xl border border-[#00619E]/50 overflow-x-auto max-w-full">
+                        {DAYS_OF_WEEK.map((d) => (
+                          <button key={d.id} onClick={() => setSelectedDate(d.id)} className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 transition ${selectedDate === d.id ? 'bg-[#E4BA18] text-[#041526]' : 'text-sky-200/75 hover:text-white'}`}>
+                            {d.short}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {TIME_SLOTS.map((slot) => {
+                        const booked = matches.find((m) => m.date === selectedDate && m.court === TOURNAMENT_INFO.courtName && m.time === slot.start);
+                        return (
+                          <div key={slot.start} className={`rounded-xl p-3 border text-xs flex items-center justify-between gap-2 ${booked ? 'bg-[#041526] border-[#00619E]/40' : 'bg-[#041526]/40 border-dashed border-[#00619E]/35 text-sky-300/60'}`}>
+                            <div className="min-w-0">
+                              <span className="font-mono font-bold text-sky-200/75 block">{slot.start} - {slot.end}</span>
+                              {booked ? (
+                                <>
+                                  <span className="text-[10px] font-extrabold text-[#E4BA18] uppercase block">{booked.category} · {booked.status === 'FINISHED' ? 'FINALIZADO' : 'PROGRAMADO'}</span>
+                                  <span className="font-bold text-white truncate block">{getTeam(booked.team1Id)?.teamName || 'TBD'} vs {getTeam(booked.team2Id)?.teamName || 'TBD'}</span>
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-emerald-300/80">Libre</span>
+                              )}
+                            </div>
+                            {booked && (
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {booked.status === 'FINISHED' && (
+                                  <span className="font-mono text-[11px] font-extrabold text-[#E4BA18] mr-1">{booked.sets.map((s) => `${s[0]}-${s[1]}`).join(' ')}</span>
+                                )}
+                                {booked.team1Id && booked.team2Id && (
+                                  <button onClick={() => openScoreModal(booked)} className="px-2 py-1 rounded bg-[#00619E]/50 hover:bg-[#E4BA18] hover:text-[#041526] font-extrabold text-[10px] transition">Acta</button>
+                                )}
+                                <button onClick={() => handleCancelBooking(booked.id)} title="Liberar pista" className="p-1.5 rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white transition">
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* PARTIDOS Y CLASIFICACIÓN POR CATEGORÍA */}
+                  <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                          <Calendar className="w-5 h-5 text-[#E4BA18]" />
+                          <span>Partidos y Clasificación · {selectedCategory}</span>
+                        </h2>
+                        <p className="text-xs text-sky-200/75">Todos los partidos se disputan en {TOURNAMENT_INFO.courtName}</p>
+                      </div>
+                      <div className="flex gap-1 bg-[#041526] p-1 rounded-xl border border-[#00619E]/50">
+                        <button onClick={() => setAdminTab('PARTIDOS')} className={`px-3 py-1 rounded-lg text-xs font-extrabold ${adminTab === 'PARTIDOS' ? 'bg-[#E4BA18] text-[#041526]' : 'text-sky-200/75'}`}>Partidos</button>
+                        <button onClick={() => setAdminTab('TABLAS')} className={`px-3 py-1 rounded-lg text-xs font-extrabold ${adminTab === 'TABLAS' ? 'bg-[#E4BA18] text-[#041526]' : 'text-sky-200/75'}`}>Clasificación</button>
+                      </div>
+                    </div>
+
+                    {adminTab === 'PARTIDOS' ? (
+                      categoryMatches.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {categoryMatches.map((m) => (
+                            <div key={m.id} className="bg-[#041526] border border-[#00619E]/40 rounded-xl p-3.5 flex flex-col justify-between gap-3">
+                              <div>
+                                <div className="flex justify-between text-[11px] text-sky-200/75 mb-2">
+                                  <span className="font-extrabold text-[#E4BA18]">{m.stage === 'GROUP' ? 'Fase Regular' : m.stage}</span>
+                                  <span>{getDayLabel(m.date)} · {getSlotRange(m.time)}</span>
+                                </div>
+                                <div className="space-y-1 text-xs sm:text-sm font-bold">
+                                  <div className="flex justify-between">
+                                    <span className={m.winnerId === m.team1Id ? 'text-[#E4BA18]' : 'text-white'}>{getTeam(m.team1Id)?.teamName || 'Por definir'}</span>
+                                    <span className="font-mono text-xs text-sky-200">{m.sets.map((s) => s[0]).join(' ')}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className={m.winnerId === m.team2Id ? 'text-[#E4BA18]' : 'text-white'}>{getTeam(m.team2Id)?.teamName || 'Por definir'}</span>
+                                    <span className="font-mono text-xs text-sky-200">{m.sets.map((s) => s[1]).join(' ')}</span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {m.team1Id && m.team2Id && (
+                                <button onClick={() => openScoreModal(m)} className="w-full py-1.5 rounded-lg text-xs font-extrabold bg-[#00619E]/50 hover:bg-[#E4BA18] hover:text-[#041526] transition">
+                                  {m.status === 'FINISHED' ? 'Editar Marcador' : 'Cargar Resultado'}
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="bg-[#041526]/70 border border-[#00619E]/40 rounded-xl p-4 text-center text-xs text-sky-200/70">
+                          Aún no hay partidos reservados en {selectedCategory}.
+                        </div>
+                      )
+                    ) : (
+                      <div className="space-y-4">
+                        {selectedCategory === 'Intermedio' ? (
+                          <>
+                            <StandingsCard title="Intermedio · Grupo A" rows={standingsInterA} />
+                            <StandingsCard title="Intermedio · Grupo B" rows={standingsInterB} />
+                          </>
+                        ) : selectedCategory === 'Avanzado' ? (
+                          <StandingsCard title="Categoría Avanzado" rows={standingsAvanzado} />
+                        ) : (
+                          <StandingsCard title="Categoría Principiante" rows={standingsPrincipiante} />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {/* COLUMNA DERECHA ADMIN: NUEVA PAREJA + LISTADO GUARDADO DE PAREJAS Y CÓDIGOS */}
+                <aside className="lg:col-span-4 space-y-5">
+                  <form onSubmit={handleAddTeam} className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                        <PlusCircle className="w-4 h-4 text-[#E4BA18]" />
+                        <span>Nueva Pareja (7€)</span>
+                      </h3>
+                      <span className="text-[11px] font-bold text-sky-200/75">Cupo: {teams.length}/{TOURNAMENT_INFO.maxTeams}</span>
+                    </div>
+
+                    <input type="text" placeholder="Nombre de la pareja (ej. Los Galácticos)" value={regForm.teamName} onChange={(e) => setRegForm({ ...regForm, teamName: e.target.value })} className="w-full bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white" required />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <select value={regForm.category} onChange={(e) => setRegForm({ ...regForm, category: e.target.value })} className="bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white">
+                        {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                      {regForm.category === 'Intermedio' && (
+                        <select value={regForm.group} onChange={(e) => setRegForm({ ...regForm, group: e.target.value })} className="bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white">
+                          <option value="A">Grupo A</option>
+                          <option value="B">Grupo B</option>
+                        </select>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="text" placeholder="Jugador 1" value={regForm.player1} onChange={(e) => setRegForm({ ...regForm, player1: e.target.value })} className="bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white" required />
+                      <input type="text" placeholder="Jugador 2" value={regForm.player2} onChange={(e) => setRegForm({ ...regForm, player2: e.target.value })} className="bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white" required />
+                    </div>
+
+                    <input type="text" placeholder="Teléfono contacto" value={regForm.phone} onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })} className="w-full bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white" />
+
+                    <input type="text" placeholder="Observaciones (opcional)" value={regForm.obs} onChange={(e) => setRegForm({ ...regForm, obs: e.target.value })} className="w-full bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2 text-xs text-white" />
+
+                    <button type="submit" disabled={isFull} className="w-full py-2.5 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] disabled:opacity-40 text-[#041526] font-extrabold text-xs transition">
+                      {isFull ? 'Cupo Completo (Cerrado)' : 'Inscribir Pareja y Registrar 7€'}
+                    </button>
+                  </form>
+
+                  <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl p-4 space-y-2.5 max-h-[480px] overflow-y-auto">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-sky-200/80">
+                        Parejas Guardadas · {selectedCategory} ({categoryTeams.length})
+                      </h3>
+                    </div>
+
+                    {categoryTeams.length > 0 ? categoryTeams.map((t) => (
+                      <div key={t.id} className="bg-[#041526] border border-[#00619E]/40 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => { navigator.clipboard?.writeText(t.accessCode); notify(`Código ${t.accessCode} (${t.teamName}) copiado.`); }}
+                              title="Copiar código personal"
+                              className="font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#00619E]/50 hover:bg-[#E4BA18] hover:text-[#041526] text-[#E4BA18] transition shrink-0"
+                            >
+                              {t.accessCode}
+                            </button>
+                            <p className="text-xs font-bold text-white truncate">{t.teamName}</p>
+                            {t.category === 'Intermedio' && (
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-[#00619E]/40 text-sky-200">
+                                Grp {t.group}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-sky-200/75 truncate mt-0.5">{t.player1} / {t.player2}</p>
+                          <p className="text-[10px] text-sky-300/60 truncate">
+                            Tel: {t.phone}{t.createdAt ? ` · Inscrita: ${t.createdAt}` : ''}
+                          </p>
+                          {t.obs && (
+                            <p className="text-[10px] text-[#E4BA18]/90 flex items-center gap-1 mt-0.5 truncate">
+                              <MessageSquare className="w-3 h-3 shrink-0" /> {t.obs}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            onClick={() => togglePaidStatus(t.id)}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-extrabold transition ${
+                              t.paid
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                                : 'bg-[#E4BA18]/20 text-[#E4BA18] border border-[#E4BA18]/40'
+                            }`}
+                          >
+                            {t.paid ? 'PAGADO' : 'PEND.'}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteTeam(t.id, t.teamName)}
+                            title="Eliminar pareja"
+                            className="p-1.5 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )) : (
+                      <div className="bg-[#041526]/70 border border-[#00619E]/40 rounded-xl p-4 text-center text-xs text-sky-200/70">
+                        Sin parejas inscritas todavía en {selectedCategory}. Irán apareciendo aquí conforme se inscriban.
+                      </div>
+                    )}
+                  </div>
+                </aside>
+              </div>
+            </main>
+          )}
+
+          {/* =================================================================== */}
+          {/* 3. MODO TV EN DIRECTO (SIN MARCADOR · PARTIDO ACTUAL Y PRÓXIMOS)    */}
+          {/* =================================================================== */}
+          {viewMode === 'TV' && (
+            <main className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+              <section className="bg-gradient-to-r from-[#00619E] via-[#00426D] to-[#07213A] border border-[#0082D1]/50 rounded-3xl p-5 sm:p-6 shadow-2xl">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <div className="flex items-center gap-3">
+                    <RvEventsLogo className="w-12 h-12 rounded-xl border border-white/25 shadow-md shrink-0" />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/25 text-red-200 border border-red-400/50 text-[11px] font-black tracking-wider">
+                          <span className="w-2 h-2 rounded-full bg-red-400 animate-ping" /> EN DIRECTO
+                        </span>
+                        <span className="text-base sm:text-xl font-black text-white">
+                          {TOURNAMENT_INFO.courtName}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-[#E4BA18] uppercase tracking-wider mt-0.5">
+                        {TOURNAMENT_INFO.name} · RV EVENTS
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-[#041526]/90 border border-[#E4BA18]/40 rounded-2xl px-4 py-2 text-right">
+                    <p className="font-mono text-xl sm:text-2xl font-black text-[#E4BA18] leading-none">
+                      {tvLiveInfo.formattedTime}
+                    </p>
+                    <p className="text-[11px] font-bold text-sky-100 capitalize mt-1">
+                      {tvLiveInfo.formattedDate}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                  <div className="lg:col-span-7 flex flex-col">
+                    <div className="bg-[#041526]/90 border border-[#0082D1]/40 rounded-2xl p-5 sm:p-6 flex-1 flex flex-col justify-center">
+                      {tvLiveInfo.activeMatch ? (
+                        <div className="space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#00619E]/40 pb-3">
+                            <span className="text-xs font-black uppercase tracking-wider text-[#E4BA18]">
+                              Jugándose Ahora · {tvLiveInfo.activeMatch.category}
+                              {tvLiveInfo.activeMatch.category === 'Intermedio' && tvLiveInfo.activeMatch.group
+                                ? ` (Grupo ${tvLiveInfo.activeMatch.group})`
+                                : ''}
+                            </span>
+                            <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-[#00619E]/40 text-sky-100 border border-[#0082D1]/40">
+                              Turno {getSlotRange(tvLiveInfo.activeMatch.time)}
+                            </span>
+                          </div>
+
+                          <div className="py-2 space-y-3 text-center sm:text-left">
+                            <div className="bg-[#07213A] border border-[#00619E]/50 rounded-xl px-4 py-3.5">
+                              <p className="text-lg sm:text-2xl font-black text-white truncate">
+                                {getTeam(tvLiveInfo.activeMatch.team1Id)?.teamName || 'Por definir'}
+                              </p>
+                              <p className="text-xs text-sky-200/75 mt-0.5">
+                                {getTeam(tvLiveInfo.activeMatch.team1Id)?.player1} & {getTeam(tvLiveInfo.activeMatch.team1Id)?.player2}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-center">
+                              <span className="px-3 py-0.5 rounded-full bg-[#E4BA18] text-[#041526] text-xs font-black tracking-widest">
+                                VS
+                              </span>
+                            </div>
+
+                            <div className="bg-[#07213A] border border-[#00619E]/50 rounded-xl px-4 py-3.5">
+                              <p className="text-lg sm:text-2xl font-black text-white truncate">
+                                {getTeam(tvLiveInfo.activeMatch.team2Id)?.teamName || 'Por definir'}
+                              </p>
+                              <p className="text-xs text-sky-200/75 mt-0.5">
+                                {getTeam(tvLiveInfo.activeMatch.team2Id)?.player1} & {getTeam(tvLiveInfo.activeMatch.team2Id)?.player2}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-6 space-y-2">
+                          <span className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#00619E]/30 text-sky-200 border border-[#0082D1]/40">
+                            Pista Libre en Este Turno
+                          </span>
+                          <p className="text-lg sm:text-xl font-black text-white pt-1">
+                            No hay ningún partido reservado en esta franja horaria
+                          </p>
+                          <p className="text-xs text-sky-200/70">
+                            Consulta a la derecha los próximos encuentros programados en {TOURNAMENT_INFO.courtName}.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 bg-[#041526]/80 border border-[#0082D1]/40 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-[#E4BA18]">
+                        {tvLiveInfo.showingFutureDays ? 'Próximos Partidos Reservados' : 'Próximamente Hoy en Pista'}
+                      </p>
+                      <span className="text-[10px] font-bold text-sky-200/70">
+                        {TOURNAMENT_INFO.courtName}
+                      </span>
+                    </div>
+
+                    {tvLiveInfo.upcomingMatches.length > 0 ? (
+                      <div className="space-y-2">
+                        {tvLiveInfo.upcomingMatches.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between text-xs bg-[#07213A] px-3.5 py-2.5 rounded-xl border border-[#00619E]/40 gap-2"
+                          >
+                            <div className="min-w-0 pr-2">
+                              <span className="text-[10px] font-extrabold text-[#E4BA18] uppercase block">
+                                {m.category}
+                                {tvLiveInfo.showingFutureDays ? ` · ${getDayLabel(m.date)}` : ''}
+                              </span>
+                              <span className="font-bold text-white truncate block mt-0.5">
+                                {getTeam(m.team1Id)?.teamName} <span className="text-sky-300/60 font-normal">vs</span> {getTeam(m.team2Id)?.teamName}
+                              </span>
+                            </div>
+                            <span className="font-mono font-extrabold text-[#E4BA18] bg-[#041526] px-2.5 py-1 rounded-lg border border-[#00619E]/50 shrink-0">
+                              {getSlotRange(m.time)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="bg-[#07213A]/60 border border-[#00619E]/30 rounded-xl p-4 text-center">
+                        <p className="text-xs text-sky-200/70">
+                          No hay más partidos reservados próximamente.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {selectedCategory === 'Intermedio' ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <StandingsCard title="Intermedio · Grupo A" rows={standingsInterA} />
+                  <StandingsCard title="Intermedio · Grupo B" rows={standingsInterB} />
+                </div>
+              ) : selectedCategory === 'Avanzado' ? (
+                <StandingsCard title="Clasificación Oficial · Categoría Avanzado" rows={standingsAvanzado} />
+              ) : (
+                <StandingsCard title="Clasificación Oficial · Categoría Principiante" rows={standingsPrincipiante} />
+              )}
+            </main>
+          )}
+
+          {/* MODAL RESERVA */}
+          {bookingModal && currentTeam && (
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+              <form onSubmit={handleConfirmBooking} className="bg-[#07213A] border border-[#00619E]/60 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-[#00619E]/40 pb-3">
+                  <div>
+                    <span className="text-[11px] font-extrabold uppercase text-[#E4BA18]">Reservar Partido · {currentTeam.category}</span>
+                    <h3 className="text-lg font-extrabold text-white">{TOURNAMENT_INFO.courtName} · {getSlotRange(bookingModal.time)}</h3>
+                  </div>
+                  <span className="text-xs font-bold bg-[#041526] px-2.5 py-1 rounded-lg text-sky-200 border border-[#00619E]/40">{getDayLabel(selectedDate)}</span>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="bg-[#041526] border border-[#00619E]/40 rounded-xl p-3">
+                    <p className="text-[10px] uppercase font-bold text-sky-200/75">Pareja que reserva</p>
+                    <p className="text-sm font-extrabold text-[#E4BA18]">{currentTeam.teamName}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-sky-100 mb-1.5">
+                      Selecciona pareja rival ({currentTeam.category}{currentTeam.category === 'Intermedio' ? ` · Grupo ${currentTeam.group}` : ''}):
+                    </label>
+                    <select value={selectedOpponentId} onChange={(e) => setSelectedOpponentId(e.target.value)} className="w-full bg-[#041526] border border-[#00619E]/60 rounded-xl px-3 py-2.5 text-xs font-bold text-white" required>
+                      {eligibleOpponents.map((opp) => (
+                        <option key={opp.id} value={opp.id}>{opp.teamName} ({opp.player1.split(' ')[0]} & {opp.player2.split(' ')[0]})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button type="button" onClick={() => setBookingModal(null)} className="flex-1 py-2.5 rounded-xl bg-[#041526] hover:bg-slate-900 border border-[#00619E]/40 text-xs font-bold">Cancelar</button>
+                  <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] text-xs font-extrabold">Confirmar Reserva</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* MODAL ACTA ADMIN */}
+          {editingMatch && (
+            <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+              <form onSubmit={handleSaveResult} className="bg-[#07213A] border border-[#00619E]/60 rounded-2xl p-6 max-w-md w-full space-y-4 shadow-2xl">
+                <div>
+                  <span className="text-[11px] font-bold uppercase text-[#E4BA18]">{editingMatch.category} · {TOURNAMENT_INFO.courtName} ({getSlotRange(editingMatch.time)})</span>
+                  <h3 className="font-extrabold text-lg text-white">Registrar Acta de Partido</h3>
+                </div>
+
+                <div className="space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold truncate w-40">{getTeam(editingMatch.team1Id)?.teamName}</span>
+                    <input type="number" min={0} max={7} value={scoreForm.s1a} onChange={(e) => setScoreForm({ ...scoreForm, s1a: e.target.value })} className="w-14 bg-[#041526] border border-[#00619E]/60 rounded-lg p-2 text-center font-mono font-bold" />
+                    <input type="number" min={0} max={7} value={scoreForm.s2a} onChange={(e) => setScoreForm({ ...scoreForm, s2a: e.target.value })} className="w-14 bg-[#041526] border border-[#00619E]/60 rounded-lg p-2 text-center font-mono font-bold" />
+                    {scoreForm.hasSet3 && <input type="number" min={0} max={25} value={scoreForm.s3a} onChange={(e) => setScoreForm({ ...scoreForm, s3a: e.target.value })} className="w-14 bg-[#041526] border border-[#E4BA18]/60 rounded-lg p-2 text-center font-mono font-bold text-[#E4BA18]" />}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold truncate w-40">{getTeam(editingMatch.team2Id)?.teamName}</span>
+                    <input type="number" min={0} max={7} value={scoreForm.s1b} onChange={(e) => setScoreForm({ ...scoreForm, s1b: e.target.value })} className="w-14 bg-[#041526] border border-[#00619E]/60 rounded-lg p-2 text-center font-mono font-bold" />
+                    <input type="number" min={0} max={7} value={scoreForm.s2b} onChange={(e) => setScoreForm({ ...scoreForm, s2b: e.target.value })} className="w-14 bg-[#041526] border border-[#00619E]/60 rounded-lg p-2 text-center font-mono font-bold" />
+                    {scoreForm.hasSet3 && <input type="number" min={0} max={25} value={scoreForm.s3b} onChange={(e) => setScoreForm({ ...scoreForm, s3b: e.target.value })} className="w-14 bg-[#041526] border border-[#E4BA18]/60 rounded-lg p-2 text-center font-mono font-bold text-[#E4BA18]" />}
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs text-sky-100 pt-1 cursor-pointer">
+                    <input type="checkbox" checked={scoreForm.hasSet3} onChange={(e) => setScoreForm({ ...scoreForm, hasSet3: e.target.checked })} className="rounded border-[#00619E] bg-[#041526] text-[#E4BA18]" />
+                    <span>Incluir 3er Set / Super Tie-Break</span>
+                  </label>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button type="button" onClick={() => setEditingMatch(null)} className="flex-1 py-2.5 rounded-xl bg-[#041526] hover:bg-slate-900 border border-[#00619E]/40 text-xs font-bold">Cancelar</button>
+                  <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#E4BA18] hover:bg-[#f2ca2e] text-[#041526] text-xs font-extrabold">Guardar Acta</button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function RvEventsLogo({ className = 'w-12 h-12' }) {
+      return (
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="RV EVENTS Logo">
+          <rect width="200" height="200" fill="#00619E" />
+          <g transform="skewX(-12) translate(22, 0)">
+            <text x="96" y="92" textAnchor="middle" fill="#FFFFFF" fontFamily="Impact, 'Arial Black', sans-serif" fontWeight="900" fontSize="66" letterSpacing="-1">RV</text>
+            <text x="96" y="150" textAnchor="middle" fill="#E4BA18" fontFamily="Impact, 'Arial Condensed', 'Arial Narrow', sans-serif" fontWeight="900" fontSize="54" textLength="112" lengthAdjust="spacingAndGlyphs">EVENTS</text>
+          </g>
+        </svg>
+      );
+    }
+
+    function StandingsCard({ title, rows }) {
+      return (
+        <div className="bg-[#07213A] border border-[#00619E]/50 rounded-2xl overflow-hidden shadow-lg">
+          <div className="bg-[#00426D] px-4 py-3 flex items-center justify-between border-b border-[#00619E]/50">
+            <span className="font-extrabold text-xs sm:text-sm text-[#E4BA18] tracking-wide uppercase">{title}</span>
+            <span className="text-[11px] text-sky-100 flex items-center gap-1 font-semibold">
+              <Award className="w-3.5 h-3.5 text-[#E4BA18]" /> Top 4 pasan a Fase Final
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-sky-200/80 border-b border-[#00619E]/40 bg-[#041526]/70">
+                <tr>
+                  <th className="text-left py-2.5 px-3">Pos · Pareja</th>
+                  <th className="py-2.5 px-1.5 text-center">PJ</th>
+                  <th className="py-2.5 px-1.5 text-center">PG</th>
+                  <th className="py-2.5 px-1.5 text-center">PP</th>
+                  <th className="py-2.5 px-1.5 text-center">Sets</th>
+                  <th className="py-2.5 px-1.5 text-center">Dif.J</th>
+                  <th className="py-2.5 px-1.5 text-center">Pen.</th>
+                  <th className="py-2.5 px-3 text-right">PTS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#00619E]/30">
+                {rows.length > 0 ? rows.map((r, idx) => (
+                  <tr key={r.team.id} className={idx < 4 ? 'bg-[#00619E]/20 hover:bg-[#00619E]/30' : 'hover:bg-[#00619E]/10'}>
+                    <td className="py-2.5 px-3 font-bold text-white whitespace-nowrap">
+                      <span className={`inline-block w-5 text-center mr-1.5 rounded text-[11px] font-extrabold ${idx < 4 ? 'bg-[#E4BA18] text-[#041526]' : 'text-sky-300/70'}`}>
+                        {idx + 1}
+                      </span>
+                      {r.team.teamName}
+                    </td>
+                    <td className="text-center text-sky-100">{r.pj}</td>
+                    <td className="text-center text-emerald-300 font-bold">{r.pg}</td>
+                    <td className="text-center text-sky-300/70">{r.pp}</td>
+                    <td className="text-center text-sky-100 font-mono">{r.sg}-{r.sp}</td>
+                    <td className="text-center text-sky-100 font-mono">{r.diffGames > 0 ? `+${r.diffGames}` : r.diffGames}</td>
+                    <td className="text-center text-rose-400 font-mono">{r.penalty !== 0 ? r.penalty : '0'}</td>
+                    <td className="text-right px-3 font-black text-[#E4BA18] text-sm">{r.ptsTotales}</td>
+                  </tr>
+                )) : (
+                  <tr>
+                    <td colSpan={8} className="py-6 text-center text-xs text-sky-200/70">
+                      Aún no hay parejas inscritas en este grupo.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
 </html>
